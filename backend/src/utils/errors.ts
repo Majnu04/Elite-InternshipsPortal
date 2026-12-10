@@ -58,7 +58,31 @@ export function errorMiddleware(
     return;
   }
 
-  const anyErr = err as { code?: number; keyValue?: Record<string, unknown>; name?: string; message?: string };
+  const anyErr = err as { code?: number | string; keyValue?: Record<string, unknown>; name?: string; message?: string; path?: string };
+  if (anyErr?.name === 'MulterError') {
+    const uploadMsg =
+      anyErr.code === 'LIMIT_FILE_SIZE'
+        ? 'Uploaded file exceeds the 10 MB size limit'
+        : anyErr.code === 'LIMIT_FILE_COUNT'
+        ? 'Too many files uploaded in a single request'
+        : anyErr.message || 'File upload failed';
+    res.status(400).json({
+      success: false,
+      message: uploadMsg,
+      code: 'UPLOAD_ERROR',
+    });
+    return;
+  }
+
+  if (anyErr?.name === 'CastError') {
+    res.status(400).json({
+      success: false,
+      message: `Invalid value provided for ${anyErr.path || 'parameter'}`,
+      code: 'INVALID_PARAMETER',
+    });
+    return;
+  }
+
   if (anyErr?.code === 11000) {
     const field = Object.keys(anyErr.keyValue || {})[0] || 'record';
     res.status(409).json({

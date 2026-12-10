@@ -29,6 +29,7 @@ export const AdminCoursesPage: React.FC = () => {
   const [assignBatchId, setAssignBatchId] = useState('');
   const [assignInternIds, setAssignInternIds] = useState<string[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  const [modalErr, setModalErr] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     title: '',
@@ -69,8 +70,10 @@ export const AdminCoursesPage: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['courses'] });
       setCreateOpen(false);
+      setModalErr(null);
       setMsg('Course created.');
     },
+    onError: (e) => setModalErr(e instanceof Error ? e.message : 'Unable to create course'),
   });
 
   const togglePublishMutation = useMutation({
@@ -96,8 +99,10 @@ export const AdminCoursesPage: React.FC = () => {
       setAssignCourseId(null);
       setAssignBatchId('');
       setAssignInternIds([]);
+      setModalErr(null);
       setMsg(`Course assigned to ${res.data.enrolledCount} intern(s).`);
     },
+    onError: (e) => setModalErr(e instanceof Error ? e.message : 'Unable to assign course'),
   });
 
   return (
@@ -106,7 +111,14 @@ export const AdminCoursesPage: React.FC = () => {
         title="Course Management"
         subtitle="Build structured training courses, modules, lessons, and quizzes, and assign them to interns or batches."
         actions={
-          <button type="button" onClick={() => setCreateOpen(true)} className="btn-primary">
+          <button
+            type="button"
+            onClick={() => {
+              setModalErr(null);
+              setCreateOpen(true);
+            }}
+            className="btn-primary"
+          >
             <Plus className="h-4 w-4" />
             Create Course
           </button>
@@ -159,7 +171,10 @@ export const AdminCoursesPage: React.FC = () => {
                   </Link>
                   <button
                     type="button"
-                    onClick={() => setAssignCourseId(c._id)}
+                    onClick={() => {
+                      setModalErr(null);
+                      setAssignCourseId(c._id);
+                    }}
                     className="btn-secondary px-3 py-1.5 text-xs"
                   >
                     <Send className="h-3.5 w-3.5" />
@@ -182,6 +197,11 @@ export const AdminCoursesPage: React.FC = () => {
       )}
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Create Course">
+        {modalErr && (
+          <div className="mb-4 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 p-3 text-xs text-[#FCA5A5]">
+            {modalErr}
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -292,6 +312,11 @@ export const AdminCoursesPage: React.FC = () => {
         title="Assign Course"
         subtitle="Enroll an entire batch or specific interns into this course."
       >
+        {modalErr && (
+          <div className="mb-4 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 p-3 text-xs text-[#FCA5A5]">
+            {modalErr}
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();

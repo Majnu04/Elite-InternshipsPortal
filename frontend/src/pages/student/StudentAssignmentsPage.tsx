@@ -87,6 +87,9 @@ export const StudentAssignmentsPage: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setSelected(a);
+                        setErrMsg(null);
+                        setComments('');
+                        setFiles(null);
                         setGithubUrl(sub?.githubUrl || '');
                         setDeployedUrl(sub?.deployedUrl || '');
                       }}

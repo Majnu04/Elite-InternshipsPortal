@@ -95,16 +95,21 @@ export const StudentDocumentsPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {(data?.data || []).map((doc) => (
-            <div key={doc._id} className="eds-card flex items-center justify-between gap-4 p-5">
-              <div>
+            <div
+              key={doc._id}
+              className="eds-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0">
                 <Badge variant="info">{doc.category}</Badge>
-                <h3 className="mt-2 font-heading text-base font-bold text-white">{doc.title}</h3>
+                <h3 className="mt-2 truncate font-heading text-base font-bold text-white">
+                  {doc.title}
+                </h3>
                 <p className="mt-0.5 text-xs text-[#9CA3AF]">
                   {doc.referenceId ? `${doc.referenceId} • ` : ''}
                   {formatBytes(doc.sizeBytes)} • {formatDate(doc.createdAt)}
                 </p>
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-row gap-2 sm:flex-col">
                 {doc.mimeType === 'application/pdf' && (
                   <button
                     type="button"

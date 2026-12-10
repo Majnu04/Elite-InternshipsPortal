@@ -17,6 +17,7 @@ export const AdminOfferLettersPage: React.FC = () => {
   const [authorizeSignatureStamp, setAuthorizeSignatureStamp] = useState(true);
   const [reason, setReason] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
 
   const { data: docsData, isLoading } = useQuery({
     queryKey: ['offer-letters'],
@@ -45,7 +46,12 @@ export const AdminOfferLettersPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['offer-letters'] });
       setOpen(false);
       setReason('');
+      setErrMsg(null);
       setMsg('Offer letter PDF generated and saved to GridFS.');
+    },
+    onError: (e) => {
+      setMsg(null);
+      setErrMsg(e instanceof Error ? e.message : 'Failed to generate offer letter');
     },
   });
 
@@ -65,6 +71,11 @@ export const AdminOfferLettersPage: React.FC = () => {
       {msg && (
         <div className="mb-4 rounded-xl border border-[#22C55E]/35 bg-[#22C55E]/10 px-4 py-3 text-sm text-[#4ADE80]">
           {msg}
+        </div>
+      )}
+      {errMsg && (
+        <div className="mb-4 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 text-sm text-[#FCA5A5]">
+          {errMsg}
         </div>
       )}
 
@@ -124,6 +135,7 @@ export const AdminOfferLettersPage: React.FC = () => {
                       onClick={() =>
                         generateMutation.mutate({
                           internId: doc.ownerInternId._id,
+                          authorizeSignatureStamp: true,
                           reason: 'Admin regenerated offer letter',
                         })
                       }
@@ -209,6 +221,7 @@ export const AdminOfferLettersPage: React.FC = () => {
                             onClick={() =>
                               generateMutation.mutate({
                                 internId: doc.ownerInternId._id,
+                                authorizeSignatureStamp: true,
                                 reason: 'Admin regenerated offer letter',
                               })
                             }

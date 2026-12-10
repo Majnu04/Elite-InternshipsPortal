@@ -162,8 +162,23 @@ export const getAdminAnalytics = asyncHandler(async (req: Request, res: Response
   if (status) internFilter.status = status;
   if (startDate || endDate) {
     internFilter.createdAt = {};
-    if (startDate) (internFilter.createdAt as Record<string, Date>).$gte = new Date(startDate);
-    if (endDate) (internFilter.createdAt as Record<string, Date>).$lte = new Date(endDate);
+    if (startDate) {
+      const start = new Date(startDate);
+      if (Number.isNaN(start.getTime())) {
+        throw new AppError(400, 'Invalid startDate filter', 'INVALID_DATE');
+      }
+      (internFilter.createdAt as Record<string, Date>).$gte = start;
+    }
+    if (endDate) {
+      const end = new Date(endDate);
+      if (Number.isNaN(end.getTime())) {
+        throw new AppError(400, 'Invalid endDate filter', 'INVALID_DATE');
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(endDate.trim())) {
+        end.setUTCHours(23, 59, 59, 999);
+      }
+      (internFilter.createdAt as Record<string, Date>).$lte = end;
+    }
   }
 
   let filteredInterns = await Intern.find(internFilter).populate('batchId', 'name code');

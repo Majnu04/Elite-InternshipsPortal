@@ -302,10 +302,10 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
       {/* Personal & Internship Info */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="eds-card p-6">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-heading text-base font-bold text-white">Personal Information</h2>
             {isAdmin && (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => resetPwMutation.mutate()}
@@ -341,7 +341,7 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
             </div>
             <div>
               <dt className="text-xs text-[#9CA3AF]">Email</dt>
-              <dd className="text-[#E5E7EB]">{intern.userId?.email}</dd>
+              <dd className="break-all text-[#E5E7EB]">{intern.userId?.email}</dd>
             </div>
             <div>
               <dt className="text-xs text-[#9CA3AF]">Phone</dt>

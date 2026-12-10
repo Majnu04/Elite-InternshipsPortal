@@ -51,8 +51,18 @@ export const AdminCertificatesPage: React.FC = () => {
         method: 'POST',
         body: JSON.stringify({ reason: 'Revoked by administrator' }),
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['certificates'] }),
+    onSuccess: () => {
+      setErrMsg(null);
+      queryClient.invalidateQueries({ queryKey: ['certificates'] });
+    },
+    onError: (e) => setErrMsg(e instanceof Error ? e.message : 'Unable to revoke certificate'),
   });
+
+  const handleRevoke = (certId: string, label: string) => {
+    if (window.confirm(`Revoke certificate ${label}? Public verification will immediately mark it Revoked.`)) {
+      revokeMutation.mutate(certId);
+    }
+  };
 
   return (
     <div>
@@ -66,6 +76,12 @@ export const AdminCertificatesPage: React.FC = () => {
           </button>
         }
       />
+
+      {errMsg && !open && (
+        <div className="mb-4 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 p-3 text-xs text-[#FCA5A5]">
+          {errMsg}
+        </div>
+      )}
 
       {isLoading ? (
         <LoadingState />
@@ -185,7 +201,7 @@ export const AdminCertificatesPage: React.FC = () => {
                         {c.status === 'Issued' && (
                           <button
                             type="button"
-                            onClick={() => revokeMutation.mutate(c._id)}
+                            onClick={() => handleRevoke(c._id, c.certificateId)}
                             className="btn-secondary px-2.5 py-1.5 text-xs text-[#F87171]"
                           >
                             <Ban className="h-3.5 w-3.5" />

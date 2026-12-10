@@ -105,31 +105,54 @@ export async function downloadProtectedFile(
   filename: string,
   inline = false
 ): Promise<void> {
-  const token = getStoredToken();
-  const res = await fetch(
-    `${API_BASE_URL}${endpoint}${inline ? '?inline=true' : ''}`,
-    {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+  // Open target tab synchronously on click so mobile/desktop browsers do not popup-block PDF previews
+  const previewWindow = inline ? window.open('', '_blank') : null;
+  if (previewWindow) {
+    previewWindow.opener = null;
+  }
+
+  const doFetch = async (authToken: string | null) =>
+    fetch(`${API_BASE_URL}${endpoint}${inline ? '?inline=true' : ''}`, {
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
       credentials: 'include',
+    });
+
+  try {
+    let token = getStoredToken();
+    let res = await doFetch(token);
+
+    if (res.status === 401) {
+      const refreshed = await tryRefreshToken();
+      if (refreshed) {
+        token = refreshed;
+        res = await doFetch(token);
+      }
     }
-  );
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, err.message || 'Unable to download file');
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new ApiError(res.status, err.message || 'Unable to download file');
+    }
+
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    if (inline && previewWindow && !previewWindow.closed) {
+      previewWindow.location.href = url;
+    } else {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (err) {
+    if (previewWindow && !previewWindow.closed) {
+      previewWindow.close();
+    }
+    throw err;
   }
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  if (inline) {
-    window.open(url, '_blank', 'noopener,noreferrer');
-  } else {
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  }
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 export { API_BASE_URL };

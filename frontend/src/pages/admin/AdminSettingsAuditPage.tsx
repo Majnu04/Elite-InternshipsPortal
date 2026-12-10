@@ -9,6 +9,7 @@ export const AdminSettingsPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<Record<string, any>>({});
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['settings'],
@@ -27,7 +28,12 @@ export const AdminSettingsPage: React.FC = () => {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['settings'] });
+      setErrMsg(null);
       setSavedMsg('Platform settings updated successfully.');
+    },
+    onError: (e) => {
+      setSavedMsg(null);
+      setErrMsg(e instanceof Error ? e.message : 'Unable to save settings');
     },
   });
 
@@ -43,6 +49,11 @@ export const AdminSettingsPage: React.FC = () => {
       {savedMsg && (
         <div className="mb-4 rounded-xl border border-[#22C55E]/35 bg-[#22C55E]/10 px-4 py-3 text-sm text-[#4ADE80]">
           {savedMsg}
+        </div>
+      )}
+      {errMsg && (
+        <div className="mb-4 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 text-sm text-[#FCA5A5]">
+          {errMsg}
         </div>
       )}
 
