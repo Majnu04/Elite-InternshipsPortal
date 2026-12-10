@@ -1,0 +1,463 @@
+import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app';
+import { connectDatabase, disconnectDatabase } from '../src/config/db';
+import { User } from '../src/models/User';
+import { Setting } from '../src/models/Setting';
+
+const TEST_MONGO_URI =
+  process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27099/elite_intern_portal_test';
+
+describe('Elite Intern Portal - Full End-to-End Integration Suite', () => {
+  const app = createApp();
+
+  let adminToken = '';
+  let mentorToken = '';
+  let student1Token = '';
+  let student2Token = '';
+
+  let mentorId = '';
+  let programId = '';
+  let batchId = '';
+  let intern1Id = '';
+  let intern2Id = '';
+  let courseId = '';
+  let moduleId = '';
+  let lesson1Id = '';
+  let lesson2Id = '';
+  let assignmentId = '';
+  let submissionId = '';
+  let offerDocId = '';
+  let certificateRecordId = '';
+  let certificateCode = '';
+
+  beforeAll(async () => {
+    process.env.NODE_ENV = 'test';
+    process.env.MONGODB_DB_NAME = 'elite_intern_portal_test';
+    await connectDatabase(TEST_MONGO_URI);
+    await mongoose.connection.dropDatabase();
+
+    await Setting.create({
+      key: 'platform',
+      minCourseCompletionForCertificate: 50,
+      minApprovedAssignmentsForCertificate: 1,
+    });
+
+    const passwordHash = await bcrypt.hash('AdminPass!2026', 10);
+    await User.create({
+      name: 'Super Admin',
+      email: 'admin@elitedigitalsolutions.co.in',
+      passwordHash,
+      role: 'SUPER_ADMIN',
+      isActive: true,
+    });
+  });
+
+  afterAll(async () => {
+    await mongoose.connection.dropDatabase();
+    await disconnectDatabase();
+  });
+
+  it('1 & 4. Admin login succeeds and invalid credentials fail with 401', async () => {
+    const badRes = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'admin@elitedigitalsolutions.co.in', password: 'WrongPassword!' });
+    expect(badRes.status).toBe(401);
+
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'admin@elitedigitalsolutions.co.in', password: 'AdminPass!2026' });
+    expect(res.status).toBe(200);
+    expect(res.body.data.user.role).toBe('SUPER_ADMIN');
+    expect(res.body.data.accessToken).toBeTruthy();
+    adminToken = res.body.data.accessToken;
+  });
+
+  it('5. Protected routes reject unauthenticated access', async () => {
+    const res = await request(app).get('/api/admin/dashboard');
+    expect(res.status).toBe(401);
+
+    const coursesRes = await request(app).get('/api/courses');
+    expect(coursesRes.status).toBe(401);
+  });
+
+  it('3 & 8. Admin creates mentor, program, batch, and two students; Mentor & Student login work', async () => {
+    // Create mentor
+    const mentorRes = await request(app)
+      .post('/api/mentors')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Senior Mentor',
+        email: 'mentor@elitedigitalsolutions.co.in',
+        password: 'MentorPass!2026',
+        designation: 'Lead Architect',
+        department: 'Engineering',
+        specializations: ['TypeScript', 'MongoDB'],
+      });
+    expect(mentorRes.status).toBe(201);
+    mentorId = mentorRes.body.data._id;
+
+    // Mentor login
+    const mLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'mentor@elitedigitalsolutions.co.in', password: 'MentorPass!2026' });
+    expect(mLogin.status).toBe(200);
+    expect(mLogin.body.data.user.role).toBe('MENTOR');
+    mentorToken = mLogin.body.data.accessToken;
+
+    // Create program & batch
+    const progRes = await request(app)
+      .post('/api/internships')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        title: 'Full Stack Engineering Internship',
+        code: 'EDS-FS-2026',
+        description: 'Production TypeScript, React, Node.js, and MongoDB engineering.',
+        technologyDomain: 'Full Stack Development',
+        durationWeeks: 12,
+        durationLabel: '12 Weeks',
+        mode: 'Remote',
+      });
+    expect(progRes.status).toBe(201);
+    programId = progRes.body.data._id;
+
+    const batchRes = await request(app)
+      .post('/api/batches')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Winter 2026 Cohort',
+        code: 'WIN-2026',
+        programId,
+        technologyDomain: 'Full Stack Development',
+        mentorIds: [mentorId],
+        startDate: '2026-01-10',
+        endDate: '2026-04-10',
+        status: 'Active',
+      });
+    expect(batchRes.status).toBe(201);
+    batchId = batchRes.body.data._id;
+
+    // Student 1 creation
+    const s1Res = await request(app)
+      .post('/api/admin/interns')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Aarav Sharma',
+        email: 'aarav@student.edu',
+        password: 'StudentPass!2026',
+        college: 'Andhra University',
+        department: 'CSE',
+        degree: 'B.Tech',
+        graduationYear: 2026,
+        internshipRole: 'Full Stack Developer Intern',
+        technologyDomain: 'Full Stack Development',
+        mode: 'Remote',
+        startDate: '2026-01-10',
+        endDate: '2026-04-10',
+        durationLabel: '12 Weeks',
+        programId,
+        batchId,
+        mentorId,
+        status: 'Active',
+      });
+    expect(s1Res.status).toBe(201);
+    intern1Id = s1Res.body.data._id;
+
+    // Student 2 creation
+    const s2Res = await request(app)
+      .post('/api/admin/interns')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Priya Nair',
+        email: 'priya@student.edu',
+        password: 'StudentPass!2026',
+        college: 'NIT',
+        department: 'IT',
+        degree: 'B.Tech',
+        graduationYear: 2026,
+        internshipRole: 'Backend Intern',
+        technologyDomain: 'Node.js',
+        mode: 'Remote',
+        startDate: '2026-01-10',
+        endDate: '2026-04-10',
+        durationLabel: '12 Weeks',
+        status: 'Active',
+      });
+    expect(s2Res.status).toBe(201);
+    intern2Id = s2Res.body.data._id;
+
+    // 2. Student logins
+    const s1Login = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'aarav@student.edu', password: 'StudentPass!2026' });
+    expect(s1Login.status).toBe(200);
+    expect(s1Login.body.data.user.role).toBe('STUDENT');
+    student1Token = s1Login.body.data.accessToken;
+
+    const s2Login = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'priya@student.edu', password: 'StudentPass!2026' });
+    expect(s2Login.status).toBe(200);
+    student2Token = s2Login.body.data.accessToken;
+  });
+
+  it('6 & 7. Role permissions & student data isolation are strictly enforced', async () => {
+    // Student cannot access admin dashboard or create interns
+    const adminDashByStudent = await request(app)
+      .get('/api/admin/dashboard')
+      .set('Authorization', `Bearer ${student1Token}`);
+    expect(adminDashByStudent.status).toBe(403);
+
+    // Mentor cannot access super-admin user creation or admin dashboard
+    const adminDashByMentor = await request(app)
+      .get('/api/admin/dashboard')
+      .set('Authorization', `Bearer ${mentorToken}`);
+    expect(adminDashByMentor.status).toBe(403);
+
+    // Student cannot access another student's profile detail endpoint
+    const s1InspectS2 = await request(app)
+      .get(`/api/admin/interns/${intern2Id}`)
+      .set('Authorization', `Bearer ${student1Token}`);
+    expect(s1InspectS2.status).toBe(403);
+
+    // Mentor cannot inspect an intern not assigned to them
+    const mentorInspectUnassigned = await request(app)
+      .get(`/api/admin/interns/${intern2Id}`)
+      .set('Authorization', `Bearer ${mentorToken}`);
+    expect(mentorInspectUnassigned.status).toBe(403);
+  });
+
+  it('9 & 19. Offer letter PDF generation and document authorization', async () => {
+    const olRes = await request(app)
+      .post('/api/documents/offer-letter')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ internId: intern1Id });
+    expect(olRes.status).toBe(201);
+    expect(olRes.body.data.referenceId).toContain('EDS/OL');
+    offerDocId = olRes.body.data._id;
+
+    // Owner student can download their offer letter
+    const ownerDl = await request(app)
+      .get(`/api/documents/${offerDocId}/download`)
+      .set('Authorization', `Bearer ${student1Token}`);
+    expect(ownerDl.status).toBe(200);
+    expect(ownerDl.headers['content-type']).toContain('application/pdf');
+
+    // Other student is forbidden from accessing student 1's offer letter
+    const otherMeta = await request(app)
+      .get(`/api/documents/${offerDocId}`)
+      .set('Authorization', `Bearer ${student2Token}`);
+    expect(otherMeta.status).toBe(403);
+
+    const otherDl = await request(app)
+      .get(`/api/documents/${offerDocId}/download`)
+      .set('Authorization', `Bearer ${student2Token}`);
+    expect(otherDl.status).toBe(403);
+  });
+
+  it('10, 11, 12 & 16. Course creation, assignment, lesson completion, quiz, and real progress calculations', async () => {
+    const cRes = await request(app)
+      .post('/api/courses')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        title: 'TypeScript & Express Architecture',
+        code: 'EDS-TS-101',
+        category: 'Node.js',
+        description: 'Build modular production APIs.',
+        isPublished: true,
+      });
+    expect(cRes.status).toBe(201);
+    courseId = cRes.body.data._id;
+
+    const mRes = await request(app)
+      .post(`/api/courses/${courseId}/modules`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: 'Module 1: Foundations' });
+    expect(mRes.status).toBe(201);
+    moduleId = mRes.body.data._id;
+
+    const l1Res = await request(app)
+      .post(`/api/courses/${courseId}/lessons`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        moduleId,
+        title: 'Lesson 1: Express & Zod',
+        content: 'Validating inputs with Zod.',
+        durationMinutes: 20,
+      });
+    expect(l1Res.status).toBe(201);
+    lesson1Id = l1Res.body.data._id;
+
+    const l2Res = await request(app)
+      .post(`/api/courses/${courseId}/lessons`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        moduleId,
+        title: 'Lesson 2: Mongoose Indexing',
+        content: 'Designing efficient compound indexes.',
+        durationMinutes: 25,
+        quiz: {
+          title: 'Indexing Quiz',
+          passingScore: 50,
+          questions: [
+            {
+              question: 'Which option enforces uniqueness in Mongoose?',
+              options: ['sparse', 'unique', 'trim', 'default'],
+              correctOptionIndex: 1,
+            },
+          ],
+        },
+      });
+    expect(l2Res.status).toBe(201);
+    lesson2Id = l2Res.body.data._id;
+
+    // Assign course to Student 1
+    const assignRes = await request(app)
+      .post(`/api/courses/${courseId}/assign`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ internIds: [intern1Id] });
+    expect(assignRes.status).toBe(200);
+    expect(assignRes.body.data.enrolledCount).toBe(1);
+
+    // Student 2 is NOT enrolled -> forbidden
+    const s2Course = await request(app)
+      .get(`/api/courses/${courseId}`)
+      .set('Authorization', `Bearer ${student2Token}`);
+    expect(s2Course.status).toBe(403);
+
+    // Student 1 completes Lesson 1 -> 50% progress
+    const comp1 = await request(app)
+      .post(`/api/courses/${courseId}/lessons/${lesson1Id}/complete`)
+      .set('Authorization', `Bearer ${student1Token}`);
+    expect(comp1.status).toBe(200);
+    expect(comp1.body.data.progressPercentage).toBe(50);
+
+    // Student 1 passes Quiz on Lesson 2 -> 100% progress & 100% quiz score
+    const quizRes = await request(app)
+      .post(`/api/courses/${courseId}/lessons/${lesson2Id}/quiz`)
+      .set('Authorization', `Bearer ${student1Token}`)
+      .send({ answers: [1] });
+    expect(quizRes.status).toBe(200);
+    expect(quizRes.body.data.passed).toBe(true);
+    expect(quizRes.body.data.score).toBe(100);
+    expect(quizRes.body.data.progress.progressPercentage).toBe(100);
+  });
+
+  it('13, 14 & 15. Assignment creation, student submission, and mentor evaluation', async () => {
+    const aRes = await request(app)
+      .post('/api/assignments')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        title: 'REST API Project',
+        description: 'Build a verified REST API service.',
+        assignmentScope: 'INDIVIDUAL',
+        assignedInternIds: [intern1Id],
+        deadline: '2026-03-15',
+        priority: 'High',
+        maxMarks: 100,
+      });
+    expect(aRes.status).toBe(201);
+    assignmentId = aRes.body.data._id;
+
+    // Student 1 submits assignment
+    const subRes = await request(app)
+      .post('/api/submissions')
+      .set('Authorization', `Bearer ${student1Token}`)
+      .field('assignmentId', assignmentId)
+      .field('githubUrl', 'https://github.com/example/rest-api')
+      .field('comments', 'Completed all endpoints and tests.');
+    expect(subRes.status).toBe(201);
+    submissionId = subRes.body.data._id;
+
+    // Student 2 sees empty submissions list (isolation)
+    const s2Subs = await request(app)
+      .get('/api/submissions')
+      .set('Authorization', `Bearer ${student2Token}`);
+    expect(s2Subs.status).toBe(200);
+    expect(s2Subs.body.data).toHaveLength(0);
+
+    // Mentor evaluates Student 1's submission
+    const evalRes = await request(app)
+      .patch(`/api/submissions/${submissionId}/review`)
+      .set('Authorization', `Bearer ${mentorToken}`)
+      .send({
+        decision: 'Approved',
+        marks: 92,
+        feedback: 'Clean architecture and thorough validation.',
+      });
+    expect(evalRes.status).toBe(200);
+    expect(evalRes.body.data.submission.status).toBe('Approved');
+    expect(evalRes.body.data.evaluation.marks).toBe(92);
+  });
+
+  it('17 & 18. Certificate generation enforces approval + public verification works cleanly', async () => {
+    // Cannot generate before admin completion approval
+    const blockedCert = await request(app)
+      .post('/api/certificates/generate')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ internId: intern1Id });
+    expect(blockedCert.status).toBe(400);
+    expect(blockedCert.body.code).toBe('CERTIFICATE_INELIGIBLE');
+
+    // Approve completion
+    const approveRes = await request(app)
+      .post(`/api/admin/interns/${intern1Id}/approve-completion`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ notes: 'All milestones completed.' });
+    expect(approveRes.status).toBe(200);
+    expect(approveRes.body.data.completionApproved).toBe(true);
+
+    // Now certificate generation succeeds
+    const certRes = await request(app)
+      .post('/api/certificates/generate')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ internId: intern1Id });
+    expect(certRes.status).toBe(201);
+    certificateRecordId = certRes.body.data._id;
+    certificateCode = certRes.body.data.certificateId;
+    expect(certificateCode).toContain('EDS-CERT');
+
+    // Public verification endpoint returns valid certificate without private email/phone
+    const verifyRes = await request(app).get(`/api/certificates/verify/${certificateCode}`);
+    expect(verifyRes.status).toBe(200);
+    expect(verifyRes.body.verified).toBe(true);
+    expect(verifyRes.body.data.studentName).toBe('Aarav Sharma');
+    expect(verifyRes.body.data.email).toBeUndefined();
+    expect(verifyRes.body.data.phone).toBeUndefined();
+
+    // Student 1 can download their certificate PDF, Student 2 is forbidden
+    const s1CertDl = await request(app)
+      .get(`/api/certificates/${certificateRecordId}/download`)
+      .set('Authorization', `Bearer ${student1Token}`);
+    expect(s1CertDl.status).toBe(200);
+
+    const s2CertDl = await request(app)
+      .get(`/api/certificates/${certificateRecordId}/download`)
+      .set('Authorization', `Bearer ${student2Token}`);
+    expect(s2CertDl.status).toBe(403);
+
+    // Revoke updates verification status
+    const revokeRes = await request(app)
+      .post(`/api/certificates/${certificateRecordId}/revoke`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ reason: 'Audit test revocation' });
+    expect(revokeRes.status).toBe(200);
+
+    const verifyRevoked = await request(app).get(`/api/certificates/verify/${certificateCode}`);
+    expect(verifyRevoked.status).toBe(200);
+    expect(verifyRevoked.body.verified).toBe(false);
+    expect(verifyRevoked.body.data.status).toBe('Revoked');
+
+    // Verify dynamic admin dashboard & analytics reflect real DB counts
+    const dashRes = await request(app)
+      .get('/api/admin/dashboard')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(dashRes.status).toBe(200);
+    expect(dashRes.body.data.metrics.totalRegisteredInterns).toBe(2);
+    expect(dashRes.body.data.metrics.completedInternships).toBe(1);
+    expect(dashRes.body.data.metrics.totalCourses).toBe(1);
+    expect(dashRes.body.data.metrics.totalAssignments).toBe(1);
+  });
+});

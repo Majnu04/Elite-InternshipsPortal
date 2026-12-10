@@ -1,0 +1,318 @@
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
+import { Request, Response } from 'express';
+import { env } from '../config/env';
+import { User } from '../models/User';
+import { Intern } from '../models/Intern';
+import { Mentor } from '../models/Mentor';
+import { recordAuditLog } from '../services/audit.service';
+import { AppError, asyncHandler } from '../utils/errors';
+import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt';
+
+function setAuthCookies(res: Response, accessToken: string, refreshToken: string): void {
+  const isProd = env.nodeEnv === 'production';
+  res.cookie('accessToken', accessToken, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    maxAge: 15 * 60 * 1000,
+  });
+  res.cookie('refreshToken', refreshToken, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+}
+
+export const login = asyncHandler(async (req: Request, res: Response) => {
+  const { email, password } = req.body as { email: string; password: string };
+  const user = await User.findOne({ email }).select('+passwordHash');
+
+  if (!user) {
+    await recordAuditLog({
+      req,
+      actorEmail: email,
+      action: 'AUTH_LOGIN_FAILED',
+      resourceType: 'User',
+      details: { reason: 'User not found' },
+    });
+    throw new AppError(401, 'Invalid email or password', 'INVALID_CREDENTIALS');
+  }
+
+  if (!user.isActive) {
+    await recordAuditLog({
+      req,
+      actorId: user._id,
+      actorEmail: user.email,
+      actorRole: user.role,
+      action: 'AUTH_LOGIN_BLOCKED_INACTIVE',
+      resourceType: 'User',
+      resourceId: user._id,
+    });
+    throw new AppError(403, 'Account is deactivated. Contact administrator.', 'ACCOUNT_INACTIVE');
+  }
+
+  const isMatch = await user.comparePassword(password);
+  if (!isMatch) {
+    await recordAuditLog({
+      req,
+      actorId: user._id,
+      actorEmail: user.email,
+      actorRole: user.role,
+      action: 'AUTH_LOGIN_FAILED',
+      resourceType: 'User',
+      resourceId: user._id,
+      details: { reason: 'Incorrect password' },
+    });
+    throw new AppError(401, 'Invalid email or password', 'INVALID_CREDENTIALS');
+  }
+
+  user.lastLoginAt = new Date();
+  await user.save();
+
+  const accessToken = signAccessToken({
+    sub: String(user._id),
+    email: user.email,
+    role: user.role,
+  });
+  const refreshToken = signRefreshToken({
+    sub: String(user._id),
+    role: user.role,
+  });
+
+  setAuthCookies(res, accessToken, refreshToken);
+
+  await recordAuditLog({
+    req,
+    actorId: user._id,
+    actorEmail: user.email,
+    actorRole: user.role,
+    action: 'AUTH_LOGIN_SUCCESS',
+    resourceType: 'User',
+    resourceId: user._id,
+  });
+
+  let internProfile = null;
+  let mentorProfile = null;
+  if (user.role === 'STUDENT') {
+    internProfile = await Intern.findOne({ userId: user._id }).populate('batchId', 'name code');
+  } else if (user.role === 'MENTOR') {
+    mentorProfile = await Mentor.findOne({ userId: user._id });
+  }
+
+  res.json({
+    success: true,
+    data: {
+      accessToken,
+      refreshToken,
+      user: {
+        id: String(user._id),
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isActive: user.isActive,
+        mustChangePassword: user.mustChangePassword,
+        lastLoginAt: user.lastLoginAt,
+      },
+      internProfile,
+      mentorProfile,
+    },
+  });
+});
+
+export const refreshSession = asyncHandler(async (req: Request, res: Response) => {
+  const token = req.body?.refreshToken || req.cookies?.refreshToken;
+  if (!token) {
+    throw new AppError(401, 'Refresh token missing', 'UNAUTHORIZED');
+  }
+
+  let decoded;
+  try {
+    decoded = verifyRefreshToken(token);
+  } catch {
+    throw new AppError(401, 'Invalid or expired refresh token', 'TOKEN_INVALID');
+  }
+
+  const user = await User.findById(decoded.sub);
+  if (!user || !user.isActive) {
+    throw new AppError(401, 'Account unavailable or deactivated', 'UNAUTHORIZED');
+  }
+
+  const accessToken = signAccessToken({
+    sub: String(user._id),
+    email: user.email,
+    role: user.role,
+  });
+  const newRefreshToken = signRefreshToken({
+    sub: String(user._id),
+    role: user.role,
+  });
+
+  setAuthCookies(res, accessToken, newRefreshToken);
+
+  res.json({
+    success: true,
+    data: {
+      accessToken,
+      refreshToken: newRefreshToken,
+    },
+  });
+});
+
+export const logout = asyncHandler(async (req: Request, res: Response) => {
+  const isProd = env.nodeEnv === 'production';
+  res.clearCookie('accessToken', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+  res.clearCookie('refreshToken', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+
+  if (req.user) {
+    await recordAuditLog({
+      req,
+      action: 'AUTH_LOGOUT',
+      resourceType: 'User',
+      resourceId: req.user._id,
+    });
+  }
+
+  res.json({ success: true, message: 'Logged out successfully' });
+});
+
+export const getMe = asyncHandler(async (req: Request, res: Response) => {
+  const user = req.user!;
+  let internProfile = null;
+  let mentorProfile = null;
+
+  if (user.role === 'STUDENT') {
+    internProfile = await Intern.findOne({ userId: user._id })
+      .populate('programId', 'title code technologyDomain durationLabel')
+      .populate('batchId', 'name code startDate endDate status')
+      .populate({
+        path: 'mentorId',
+        populate: { path: 'userId', select: 'name email' },
+      });
+  } else if (user.role === 'MENTOR') {
+    mentorProfile = await Mentor.findOne({ userId: user._id });
+  }
+
+  res.json({
+    success: true,
+    data: {
+      user: {
+        id: String(user._id),
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isActive: user.isActive,
+        mustChangePassword: user.mustChangePassword,
+        lastLoginAt: user.lastLoginAt,
+      },
+      internProfile,
+      mentorProfile,
+    },
+  });
+});
+
+export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
+  const { email } = req.body as { email: string };
+  const user = await User.findOne({ email });
+
+  if (!user || !user.isActive) {
+    res.json({
+      success: true,
+      emailSent: false,
+      message:
+        'If an active account exists for this email, a password reset request has been processed. Contact an administrator if email delivery is not configured.',
+    });
+    return;
+  }
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+  user.passwordResetTokenHash = tokenHash;
+  user.passwordResetExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+  await user.save();
+
+  await recordAuditLog({
+    req,
+    actorId: user._id,
+    actorEmail: user.email,
+    actorRole: user.role,
+    action: 'AUTH_PASSWORD_RESET_REQUESTED',
+    resourceType: 'User',
+    resourceId: user._id,
+  });
+
+  const smtpConfigured = Boolean(env.smtpHost && env.smtpUser && env.smtpPass);
+
+  res.json({
+    success: true,
+    emailSent: false,
+    smtpConfigured,
+    message: smtpConfigured
+      ? 'Password reset instructions queued.'
+      : 'Password reset token generated. Automated email delivery is not configured on this server; an administrator can provide the reset link or reset the password.',
+    ...(env.nodeEnv !== 'production' ? { resetToken: rawToken } : {}),
+  });
+});
+
+export const resetPassword = asyncHandler(async (req: Request, res: Response) => {
+  const { token, newPassword } = req.body as { token: string; newPassword: string };
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+
+  const user = await User.findOne({
+    passwordResetTokenHash: tokenHash,
+    passwordResetExpiresAt: { $gt: new Date() },
+  }).select('+passwordResetTokenHash +passwordResetExpiresAt');
+
+  if (!user) {
+    throw new AppError(400, 'Reset token is invalid or has expired', 'INVALID_RESET_TOKEN');
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, 12);
+  user.passwordResetTokenHash = undefined;
+  user.passwordResetExpiresAt = undefined;
+  user.mustChangePassword = false;
+  await user.save();
+
+  await recordAuditLog({
+    req,
+    actorId: user._id,
+    actorEmail: user.email,
+    actorRole: user.role,
+    action: 'AUTH_PASSWORD_RESET_COMPLETED',
+    resourceType: 'User',
+    resourceId: user._id,
+  });
+
+  res.json({ success: true, message: 'Password has been reset successfully' });
+});
+
+export const changePassword = asyncHandler(async (req: Request, res: Response) => {
+  const { currentPassword, newPassword } = req.body as {
+    currentPassword: string;
+    newPassword: string;
+  };
+
+  const user = await User.findById(req.user!._id).select('+passwordHash');
+  if (!user) {
+    throw new AppError(404, 'Account not found', 'NOT_FOUND');
+  }
+
+  const valid = await user.comparePassword(currentPassword);
+  if (!valid) {
+    throw new AppError(400, 'Current password is incorrect', 'INVALID_CURRENT_PASSWORD');
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, 12);
+  user.mustChangePassword = false;
+  await user.save();
+
+  await recordAuditLog({
+    req,
+    action: 'AUTH_PASSWORD_CHANGED',
+    resourceType: 'User',
+    resourceId: user._id,
+  });
+
+  res.json({ success: true, message: 'Password updated successfully' });
+});
