@@ -3,19 +3,9 @@
   "services": {
     "backend": {
       "root": "backend",
-      "framework": "other",
-      "buildCommand": "npm run build",
-      "outputDirectory": "dist/public",
-      "rewrites": [
-        {
-          "source": "/api/(.*)",
-          "destination": "/api/index?__path=$1"
-        },
-        {
-          "source": "/api",
-          "destination": "/api/index?__path="
-        }
-      ]
+      "framework": "express",
+      "entrypoint": "src/vercelEntry.ts",
+      "buildCommand": "npm run build"
     },
     "frontend": {
       "root": "frontend",
