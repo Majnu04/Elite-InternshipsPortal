@@ -597,6 +597,10 @@ export async function generateOfferLetterPdf(input: OfferLetterPdfInput): Promis
 
     for (let i = range.start; i < range.start + range.count; i++) {
       doc.switchToPage(i);
+      const savedBottomMargin = doc.page.margins.bottom;
+      const savedTopMargin = doc.page.margins.top;
+      doc.page.margins.bottom = 0;
+      doc.page.margins.top = 0;
 
       // Top dark banner + gold stripe
       doc.rect(0, 0, pageWidth, 102).fill('#141414');
@@ -662,6 +666,9 @@ export async function generateOfferLetterPdf(input: OfferLetterPdfInput): Promis
           barY + 14,
           { width: contentWidth, align: 'center', lineBreak: false }
         );
+
+      doc.page.margins.bottom = savedBottomMargin;
+      doc.page.margins.top = savedTopMargin;
     }
 
     doc.end();
