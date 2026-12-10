@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
+    "build": "tsc && esbuild src/vercelEntry.ts --bundle --platform=node --format=cjs --outfile=dist/vercel.js && node -e \"const fs=require('fs'); fs.cpSync('node_modules/pdfkit/js/data','dist/data',{recursive:true}); fs.cpSync('assets','dist/assets',{recursive:true});\"",
     "start": "node dist/server.js",
     "seed": "tsx src/utils/seedAdmin.ts",
     "test": "vitest run",
@@ -42,6 +42,7 @@
     "@types/pdfkit": "^0.13.7",
     "@types/qrcode": "^1.5.5",
     "@types/supertest": "^6.0.2",
+    "esbuild": "^0.28.2",
     "supertest": "^7.0.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",

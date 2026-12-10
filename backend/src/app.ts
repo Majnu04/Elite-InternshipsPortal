@@ -73,6 +73,32 @@ export function createApp(): express.Application {
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
   app.use(cookieParser());
 
+  const healthHandler: express.RequestHandler = async (_req, res) => {
+    let dbError: string | undefined;
+    if (mongoose.connection.readyState !== 1) {
+      if (process.env.MONGODB_URI || env.nodeEnv !== 'production') {
+        try {
+          await connectDatabase();
+        } catch (err) {
+          dbError = err instanceof Error ? err.message : 'Database connection failed';
+        }
+      } else {
+        dbError = 'MONGODB_URI environment variable is not configured';
+      }
+    }
+    const dbConnected = mongoose.connection.readyState === 1;
+    res.status(dbConnected ? 200 : 503).json({
+      status: dbConnected ? 'ok' : 'degraded',
+      service: 'elite-intern-portal-api',
+      database: dbConnected ? 'connected' : 'disconnected',
+      ...(dbError ? { detail: dbError } : {}),
+      timestamp: new Date().toISOString(),
+    });
+  };
+
+  app.get('/health', healthHandler);
+  app.get('/api/health', healthHandler);
+
   // Lazy DB connection middleware for serverless environments (e.g., Vercel)
   app.use(async (_req, _res, next) => {
     try {
@@ -84,20 +110,6 @@ export function createApp(): express.Application {
       next(err);
     }
   });
-
-  const healthHandler: express.RequestHandler = (_req, res) => {
-    const dbState = mongoose.connection.readyState;
-    const dbConnected = dbState === 1;
-    res.status(dbConnected ? 200 : 503).json({
-      status: dbConnected ? 'ok' : 'degraded',
-      service: 'elite-intern-portal-api',
-      database: dbConnected ? 'connected' : 'disconnected',
-      timestamp: new Date().toISOString(),
-    });
-  };
-
-  app.get('/health', healthHandler);
-  app.get('/api/health', healthHandler);
 
   app.use('/api', apiRoutes);
 

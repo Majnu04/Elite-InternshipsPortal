@@ -47,14 +47,31 @@ export interface CertificatePdfInput {
   verificationUrl: string;
 }
 
-function resolveAsset(filename: string): string | null {
-  const candidates = [
-    path.resolve(process.cwd(), 'assets', filename),
-    path.resolve(process.cwd(), 'backend/assets', filename),
-    path.resolve(__dirname, '../assets', filename),
-    path.resolve(__dirname, '../../assets', filename),
-  ];
-  for (const p of candidates) {
+function resolveAsset(filename: 'logo.png' | 'signature.png' | 'stamp.png'): string | null {
+  const staticMap: Record<'logo.png' | 'signature.png' | 'stamp.png', string[]> = {
+    'logo.png': [
+      path.resolve(__dirname, 'assets/logo.png'),
+      path.resolve(process.cwd(), 'assets/logo.png'),
+      path.resolve(process.cwd(), 'backend/assets/logo.png'),
+      path.resolve(__dirname, '../assets/logo.png'),
+      path.resolve(__dirname, '../../assets/logo.png'),
+    ],
+    'signature.png': [
+      path.resolve(__dirname, 'assets/signature.png'),
+      path.resolve(process.cwd(), 'assets/signature.png'),
+      path.resolve(process.cwd(), 'backend/assets/signature.png'),
+      path.resolve(__dirname, '../assets/signature.png'),
+      path.resolve(__dirname, '../../assets/signature.png'),
+    ],
+    'stamp.png': [
+      path.resolve(__dirname, 'assets/stamp.png'),
+      path.resolve(process.cwd(), 'assets/stamp.png'),
+      path.resolve(process.cwd(), 'backend/assets/stamp.png'),
+      path.resolve(__dirname, '../assets/stamp.png'),
+      path.resolve(__dirname, '../../assets/stamp.png'),
+    ],
+  };
+  for (const p of staticMap[filename]) {
     if (fs.existsSync(p)) return p;
   }
   return null;
