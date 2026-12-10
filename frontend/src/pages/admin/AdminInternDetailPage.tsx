@@ -116,7 +116,7 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
     mutationFn: () =>
       apiRequest('/documents/offer-letter', {
         method: 'POST',
-        body: JSON.stringify({ internId: id }),
+        body: JSON.stringify({ internId: id, authorizeSignatureStamp: true }),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['intern-detail', id] });

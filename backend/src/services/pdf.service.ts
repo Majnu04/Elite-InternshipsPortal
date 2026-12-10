@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import PDFDocument from 'pdfkit';
 import QRCode from 'qrcode';
+import { BRAND_ASSETS_BASE64 } from '../config/brandAssets';
 
 export interface OfferLetterPdfInput {
   referenceId: string;
@@ -47,7 +48,7 @@ export interface CertificatePdfInput {
   verificationUrl: string;
 }
 
-function resolveAsset(filename: 'logo.png' | 'signature.png' | 'stamp.png'): string | null {
+function resolveAsset(filename: 'logo.png' | 'signature.png' | 'stamp.png'): Buffer | null {
   const staticMap: Record<'logo.png' | 'signature.png' | 'stamp.png', string[]> = {
     'logo.png': [
       path.resolve(__dirname, 'assets/logo.png'),
@@ -75,9 +76,12 @@ function resolveAsset(filename: 'logo.png' | 'signature.png' | 'stamp.png'): str
     ],
   };
   for (const p of staticMap[filename]) {
-    if (fs.existsSync(p)) return p;
+    if (fs.existsSync(p)) {
+      return fs.readFileSync(p);
+    }
   }
-  return null;
+  const fallbackB64 = BRAND_ASSETS_BASE64[filename];
+  return fallbackB64 ? Buffer.from(fallbackB64, 'base64') : null;
 }
 
 function formatDDMMYYYY(d: Date): string {
