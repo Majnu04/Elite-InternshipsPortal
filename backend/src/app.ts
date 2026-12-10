@@ -6,6 +6,7 @@ import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
 import { env } from './config/env';
+import { connectDatabase } from './config/db';
 import apiRoutes from './routes';
 import { errorMiddleware } from './utils/errors';
 
@@ -20,23 +21,40 @@ export function createApp(): express.Application {
     })
   );
 
-  const allowedOrigins = env.frontendUrl
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
+  const allowedOrigins = new Set(
+    env.frontendUrl
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean)
+  );
+  if (process.env.VERCEL_URL) {
+    allowedOrigins.add(`https://${process.env.VERCEL_URL}`);
+  }
+  if (process.env.VERCEL_BRANCH_URL) {
+    allowedOrigins.add(`https://${process.env.VERCEL_BRANCH_URL}`);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    allowedOrigins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
 
-  app.use(
+  app.use((req, res, next) => {
+    const reqHost = req.get('host');
+    const sameHostOrigin = reqHost ? `${req.protocol}://${reqHost}` : '';
     cors({
       origin: (origin, callback) => {
         if (!origin) return callback(null, true);
-        if (allowedOrigins.includes(origin) || env.nodeEnv === 'test') {
+        if (
+          allowedOrigins.has(origin) ||
+          (sameHostOrigin && origin === sameHostOrigin) ||
+          env.nodeEnv === 'test'
+        ) {
           return callback(null, true);
         }
         return callback(new Error('CORS origin not allowed'));
       },
       credentials: true,
-    })
-  );
+    })(req, res, next);
+  });
 
   app.use(
     rateLimit({
@@ -55,7 +73,19 @@ export function createApp(): express.Application {
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
   app.use(cookieParser());
 
-  app.get('/health', (_req, res) => {
+  // Lazy DB connection middleware for serverless environments (e.g., Vercel)
+  app.use(async (_req, _res, next) => {
+    try {
+      if (mongoose.connection.readyState !== 1) {
+        await connectDatabase();
+      }
+      next();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  const healthHandler: express.RequestHandler = (_req, res) => {
     const dbState = mongoose.connection.readyState;
     const dbConnected = dbState === 1;
     res.status(dbConnected ? 200 : 503).json({
@@ -64,7 +94,10 @@ export function createApp(): express.Application {
       database: dbConnected ? 'connected' : 'disconnected',
       timestamp: new Date().toISOString(),
     });
-  });
+  };
+
+  app.get('/health', healthHandler);
+  app.get('/api/health', healthHandler);
 
   app.use('/api', apiRoutes);
 
@@ -80,3 +113,6 @@ export function createApp(): express.Application {
 
   return app;
 }
+
+const app = createApp();
+export default app;

@@ -50,6 +50,8 @@ export interface CertificatePdfInput {
 function resolveAsset(filename: string): string | null {
   const candidates = [
     path.resolve(process.cwd(), 'assets', filename),
+    path.resolve(process.cwd(), 'backend/assets', filename),
+    path.resolve(__dirname, '../assets', filename),
     path.resolve(__dirname, '../../assets', filename),
   ];
   for (const p of candidates) {

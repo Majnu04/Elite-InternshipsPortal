@@ -21,8 +21,22 @@ export const env = {
       : 'dev-only-refresh-secret-change-in-production-32chars'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '15m',
   jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
-  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
-  appBaseUrl: process.env.APP_BASE_URL || 'http://localhost:5000',
+  frontendUrl:
+    process.env.FRONTEND_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : process.env.NODE_ENV === 'production'
+      ? ''
+      : 'http://localhost:5173'),
+  appBaseUrl:
+    process.env.APP_BASE_URL ||
+    (process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : process.env.NODE_ENV === 'production'
+      ? ''
+      : 'http://localhost:5000'),
   adminEmail: process.env.ADMIN_EMAIL || 'admin@elitedigitalsolutions.co.in',
   adminInitialPassword: process.env.ADMIN_INITIAL_PASSWORD || '',
   smtpHost: process.env.SMTP_HOST || '',
@@ -42,7 +56,7 @@ export function validateProdEnv(): void {
     if (!process.env.JWT_REFRESH_SECRET || process.env.JWT_REFRESH_SECRET.length < 32) {
       missing.push('JWT_REFRESH_SECRET (min 32 chars)');
     }
-    if (!process.env.FRONTEND_URL) missing.push('FRONTEND_URL');
+    if (!process.env.FRONTEND_URL && !process.env.VERCEL) missing.push('FRONTEND_URL');
     if (missing.length > 0) {
       throw new Error(`Missing required production environment variables: ${missing.join(', ')}`);
     }

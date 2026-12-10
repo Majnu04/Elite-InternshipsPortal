@@ -74,7 +74,15 @@ export const generateCertificate = asyncHandler(async (req: Request, res: Respon
   const certPrefix = settings.certificatePrefix || 'EDS-CERT';
   const certificateId = await generateUniqueCertificateId(certPrefix);
 
-  const baseFrontend = env.frontendUrl.replace(/\/$/, '');
+  const reqOrigin = req.get('host') ? `${req.protocol}://${req.get('host')}` : '';
+  const baseFrontend = (
+    process.env.FRONTEND_URL ||
+    reqOrigin ||
+    env.frontendUrl
+  )
+    .split(',')[0]
+    .trim()
+    .replace(/\/$/, '');
   const verificationUrl = `${baseFrontend}/verify-certificate/${certificateId}`;
   const compDate = completionDate
     ? new Date(completionDate)

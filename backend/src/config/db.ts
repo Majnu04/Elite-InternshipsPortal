@@ -1,32 +1,42 @@
 import mongoose from 'mongoose';
 import { env } from './env';
 
-let isConnected = false;
+let connectionPromise: Promise<typeof mongoose> | null = null;
 
 export async function connectDatabase(uri?: string): Promise<typeof mongoose> {
-  if (isConnected && mongoose.connection.readyState === 1) {
+  if (mongoose.connection.readyState === 1) {
     return mongoose;
   }
 
+  if (connectionPromise) {
+    return connectionPromise;
+  }
+
   const targetUri = uri || env.mongodbUri;
+  const isServerless = Boolean(process.env.VERCEL);
 
   mongoose.set('strictQuery', true);
 
-  await mongoose.connect(targetUri, {
-    dbName: env.mongodbDbName,
-    maxPoolSize: 20,
-    minPoolSize: 2,
-    serverSelectionTimeoutMS: 10000,
-    socketTimeoutMS: 45000,
-  });
+  connectionPromise = mongoose
+    .connect(targetUri, {
+      dbName: env.mongodbDbName,
+      maxPoolSize: isServerless ? 10 : 20,
+      minPoolSize: isServerless ? 0 : 2,
+      serverSelectionTimeoutMS: 8000,
+      socketTimeoutMS: 30000,
+    })
+    .then((m) => m)
+    .catch((err) => {
+      connectionPromise = null;
+      throw err;
+    });
 
-  isConnected = true;
-  return mongoose;
+  return connectionPromise;
 }
 
 export async function disconnectDatabase(): Promise<void> {
+  connectionPromise = null;
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
-    isConnected = false;
   }
 }
