@@ -51,6 +51,7 @@ function resolveAsset(filename: 'logo.png' | 'signature.png' | 'stamp.png'): str
   const staticMap: Record<'logo.png' | 'signature.png' | 'stamp.png', string[]> = {
     'logo.png': [
       path.resolve(__dirname, 'assets/logo.png'),
+      path.resolve(__dirname, 'backend/assets/logo.png'),
       path.resolve(process.cwd(), 'assets/logo.png'),
       path.resolve(process.cwd(), 'backend/assets/logo.png'),
       path.resolve(__dirname, '../assets/logo.png'),
@@ -58,6 +59,7 @@ function resolveAsset(filename: 'logo.png' | 'signature.png' | 'stamp.png'): str
     ],
     'signature.png': [
       path.resolve(__dirname, 'assets/signature.png'),
+      path.resolve(__dirname, 'backend/assets/signature.png'),
       path.resolve(process.cwd(), 'assets/signature.png'),
       path.resolve(process.cwd(), 'backend/assets/signature.png'),
       path.resolve(__dirname, '../assets/signature.png'),
@@ -65,6 +67,7 @@ function resolveAsset(filename: 'logo.png' | 'signature.png' | 'stamp.png'): str
     ],
     'stamp.png': [
       path.resolve(__dirname, 'assets/stamp.png'),
+      path.resolve(__dirname, 'backend/assets/stamp.png'),
       path.resolve(process.cwd(), 'assets/stamp.png'),
       path.resolve(process.cwd(), 'backend/assets/stamp.png'),
       path.resolve(__dirname, '../assets/stamp.png'),
