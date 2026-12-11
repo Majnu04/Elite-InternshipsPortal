@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -7,11 +7,13 @@ import {
   Briefcase,
   CheckCircle2,
   Clock,
+  Eye,
   FileBadge,
   UserCheck,
 } from 'lucide-react';
-import { apiRequest } from '../../services/api';
+import { apiRequest, downloadProtectedFile } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { AcceptOfferModal } from '../../components/shared/AcceptOfferModal';
 import {
   EmptyState,
   ErrorState,
@@ -24,6 +26,8 @@ import { formatDate, getStatusVariant } from '../../utils/format';
 
 export const StudentDashboardPage: React.FC = () => {
   const { user } = useAuth();
+  const [acceptOfferDoc, setAcceptOfferDoc] = useState<any | null>(null);
+  const [offerMsg, setOfferMsg] = useState<string | null>(null);
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['student-dashboard'],
     queryFn: () => apiRequest<{ data: any }>('/student/dashboard'),
@@ -46,7 +50,12 @@ export const StudentDashboardPage: React.FC = () => {
     upcomingDeadlines,
     recentFeedback,
     notifications,
+    offerLetter,
   } = data.data;
+
+  const hasPendingOffer = Boolean(
+    offerLetter && !offerLetter.offerMetadata?.acceptedAt && offerLetter.issueStatus !== 'Revoked'
+  );
 
   return (
     <div>
@@ -60,7 +69,13 @@ export const StudentDashboardPage: React.FC = () => {
         }
       />
 
-      {intern.status === 'Offered' && (
+      {offerMsg && (
+        <div className="mb-6 rounded-xl border border-[#22C55E]/35 bg-[#22C55E]/10 px-4 py-3 text-sm text-[#4ADE80]">
+          {offerMsg}
+        </div>
+      )}
+
+      {(hasPendingOffer || intern.status === 'Offered') && (
         <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-[#2563EB]/40 bg-[#2563EB]/10 p-5 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
             <FileBadge className="mt-0.5 h-5 w-5 shrink-0 text-[#8BB5FF]" />
@@ -69,15 +84,49 @@ export const StudentDashboardPage: React.FC = () => {
                 Internship Offer Letter Ready for Acceptance
               </h2>
               <p className="mt-0.5 text-xs text-[#C7CED9]">
-                Review your official Elite Digital Solutions offer letter in My Documents and confirm acceptance to proceed.
+                {offerLetter
+                  ? `Review offer ${offerLetter.referenceId || ''} and confirm your acceptance.`
+                  : 'Review your official Elite Digital Solutions offer letter in My Documents and confirm acceptance to proceed.'}
               </p>
             </div>
           </div>
-          <Link to="/student/documents" className="btn-primary shrink-0 px-4 py-2 text-xs">
-            Review &amp; Accept Offer
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {offerLetter && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadProtectedFile(`/documents/${offerLetter._id}/download`, offerLetter.fileName, true)
+                  }
+                  className="btn-secondary shrink-0 px-3 py-2 text-xs"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  Preview Offer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAcceptOfferDoc(offerLetter)}
+                  className="btn-primary shrink-0 px-4 py-2 text-xs"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Accept Offer
+                </button>
+              </>
+            )}
+            {!offerLetter && (
+              <Link to="/student/documents" className="btn-primary shrink-0 px-4 py-2 text-xs">
+                View My Documents
+              </Link>
+            )}
+          </div>
         </div>
       )}
+
+      <AcceptOfferModal
+        offerDoc={acceptOfferDoc}
+        onClose={() => setAcceptOfferDoc(null)}
+        onAccepted={(m) => setOfferMsg(m)}
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard

@@ -7,6 +7,7 @@ import { Notification } from '../models/Notification';
 import { Certificate } from '../models/Certificate';
 import { Enrollment } from '../models/Enrollment';
 import { Progress } from '../models/Progress';
+import { DocumentRecord } from '../models/Document';
 import { User } from '../models/User';
 import { computeInternMetrics } from '../services/internMetrics.service';
 import { AppError, asyncHandler } from '../utils/errors';
@@ -21,7 +22,7 @@ export const getStudentDashboard = asyncHandler(async (req: Request, res: Respon
     throw new AppError(404, 'Intern profile not found for this student account', 'NOT_FOUND');
   }
 
-  const [metrics, assignments, submissions, recentEvaluations, notifications, unreadCount, certificates] =
+  const [metrics, assignments, submissions, recentEvaluations, notifications, unreadCount, certificates, offerLetter] =
     await Promise.all([
       computeInternMetrics(intern._id),
       Assignment.find({
@@ -40,6 +41,7 @@ export const getStudentDashboard = asyncHandler(async (req: Request, res: Respon
       Notification.find({ userId: req.user!._id }).sort({ createdAt: -1 }).limit(6),
       Notification.countDocuments({ userId: req.user!._id, isRead: false }),
       Certificate.find({ internId: intern._id }).sort({ issuedAt: -1 }),
+      DocumentRecord.findOne({ ownerInternId: intern._id, category: 'Offer Letters' }).sort({ createdAt: -1 }),
     ]);
 
   const subMap = new Map(submissions.map((s) => [String(s.assignmentId), s]));
@@ -94,6 +96,7 @@ export const getStudentDashboard = asyncHandler(async (req: Request, res: Respon
       notifications,
       unreadNotificationCount: unreadCount,
       certificates,
+      offerLetter,
     },
   });
 });
