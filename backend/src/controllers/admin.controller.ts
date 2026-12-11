@@ -17,6 +17,7 @@ import { Setting } from '../models/Setting';
 import { InternshipBatch } from '../models/InternshipBatch';
 import { Mentor } from '../models/Mentor';
 import { computeInternMetrics } from '../services/internMetrics.service';
+import { autoAssignMatchingCoursesForIntern } from '../services/courseAssignment.service';
 import { recordAuditLog } from '../services/audit.service';
 import { createNotification } from '../services/notification.service';
 import { getPortalBaseUrl, isEmailConfigured, sendPortalEmail } from '../services/email.service';
@@ -463,6 +464,8 @@ export const createIntern = asyncHandler(async (req: Request, res: Response) => 
       status: body.status || 'Selected',
       notes: body.notes,
     });
+
+    await autoAssignMatchingCoursesForIntern(intern, req.user!._id);
 
     await createNotification({
       userId: user._id,

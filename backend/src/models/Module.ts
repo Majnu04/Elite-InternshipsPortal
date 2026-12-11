@@ -4,6 +4,8 @@ export interface IModule extends Document {
   courseId: mongoose.Types.ObjectId;
   title: string;
   description: string;
+  weekLabel?: string;
+  outcomes: string[];
   orderIndex: number;
   createdAt: Date;
   updatedAt: Date;
@@ -26,6 +28,15 @@ const moduleSchema = new Schema<IModule>(
       type: String,
       default: '',
       trim: true,
+    },
+    weekLabel: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    outcomes: {
+      type: [String],
+      default: [],
     },
     orderIndex: {
       type: Number,

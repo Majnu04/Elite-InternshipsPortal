@@ -1,5 +1,16 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
+export interface ICourseTaskBlueprint {
+  title: string;
+  weekLabel: string;
+  description: string;
+  instructions: string;
+  priority: 'Low' | 'Medium' | 'High' | 'Critical';
+  maxMarks: number;
+  evaluationCriteria: string[];
+  dueOffsetPercent: number;
+}
+
 export interface ICourse extends Document {
   title: string;
   code: string;
@@ -9,12 +20,35 @@ export interface ICourse extends Document {
   thumbnailUrl?: string;
   level: 'Beginner' | 'Intermediate' | 'Advanced';
   estimatedHours: number;
+  durationWeeks: number;
+  internshipPeriodLabel: string;
+  targetDomains: string[];
+  autoAssignOnInternCreate: boolean;
+  taskBlueprints: ICourseTaskBlueprint[];
   isPublished: boolean;
   publishedAt?: Date;
   createdBy: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
+
+const taskBlueprintSchema = new Schema<ICourseTaskBlueprint>(
+  {
+    title: { type: String, required: true, trim: true },
+    weekLabel: { type: String, default: 'Mid-Term Milestone', trim: true },
+    description: { type: String, required: true, trim: true },
+    instructions: { type: String, default: '' },
+    priority: {
+      type: String,
+      enum: ['Low', 'Medium', 'High', 'Critical'],
+      default: 'High',
+    },
+    maxMarks: { type: Number, default: 100, min: 1 },
+    evaluationCriteria: { type: [String], default: [] },
+    dueOffsetPercent: { type: Number, default: 50, min: 5, max: 100 },
+  },
+  { _id: true }
+);
 
 const courseSchema = new Schema<ICourse>(
   {
@@ -58,6 +92,30 @@ const courseSchema = new Schema<ICourse>(
       type: Number,
       default: 10,
       min: 1,
+    },
+    durationWeeks: {
+      type: Number,
+      default: 12,
+      min: 1,
+      max: 104,
+      index: true,
+    },
+    internshipPeriodLabel: {
+      type: String,
+      default: '12 Weeks',
+      trim: true,
+    },
+    targetDomains: {
+      type: [String],
+      default: [],
+    },
+    autoAssignOnInternCreate: {
+      type: Boolean,
+      default: false,
+    },
+    taskBlueprints: {
+      type: [taskBlueprintSchema],
+      default: [],
     },
     isPublished: {
       type: Boolean,

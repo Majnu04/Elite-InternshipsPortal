@@ -117,7 +117,14 @@ router.post('/courses', authorizeRoles(...ADMIN_ROLES), courseCtrl.createCourse)
 router.get('/courses/:id', courseCtrl.getCourseDetail);
 router.patch('/courses/:id', authorizeRoles(...ADMIN_ROLES), courseCtrl.updateCourse);
 router.post('/courses/:id/modules', authorizeRoles(...ADMIN_ROLES), courseCtrl.createModule);
+router.patch('/courses/:id/modules/:moduleId', authorizeRoles(...ADMIN_ROLES), courseCtrl.updateModule);
+router.delete('/courses/:id/modules/:moduleId', authorizeRoles(...ADMIN_ROLES), courseCtrl.deleteModule);
 router.post('/courses/:id/lessons', authorizeRoles(...ADMIN_ROLES), courseCtrl.createLesson);
+router.patch('/courses/:id/lessons/:lessonId', authorizeRoles(...ADMIN_ROLES), courseCtrl.updateLesson);
+router.delete('/courses/:id/lessons/:lessonId', authorizeRoles(...ADMIN_ROLES), courseCtrl.deleteLesson);
+router.post('/courses/:id/tasks', authorizeRoles(...ADMIN_ROLES), courseCtrl.addTaskBlueprint);
+router.delete('/courses/:id/tasks/:taskId', authorizeRoles(...ADMIN_ROLES), courseCtrl.deleteTaskBlueprint);
+router.post('/courses/:id/sync-tasks', authorizeRoles(...ADMIN_ROLES), courseCtrl.syncCourseTasksToEnrolled);
 router.post('/courses/:id/assign', authorizeRoles(...ADMIN_ROLES), courseCtrl.assignCourse);
 router.post(
   '/courses/:id/lessons/:lessonId/complete',

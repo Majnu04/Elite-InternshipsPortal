@@ -3,10 +3,18 @@ import mongoose from 'mongoose';
 import { Course } from '../models/Course';
 import { Module } from '../models/Module';
 import { Lesson } from '../models/Lesson';
+import { Assignment } from '../models/Assignment';
+import { Submission } from '../models/Submission';
 import { Enrollment } from '../models/Enrollment';
 import { Progress } from '../models/Progress';
 import { Intern } from '../models/Intern';
 import { recalculateCourseProgress } from '../services/internMetrics.service';
+import {
+  doesCourseMatchDomain,
+  enrollInternsInCourse,
+  parseDurationWeeks,
+  syncCourseTasksForIntern,
+} from '../services/courseAssignment.service';
 import { createBulkNotifications } from '../services/notification.service';
 import { recordAuditLog } from '../services/audit.service';
 import { AppError, asyncHandler, ensureValidObjectId } from '../utils/errors';
@@ -66,39 +74,66 @@ export const listCourses = asyncHandler(async (req: Request, res: Response) => {
 
   const courses = await Course.find(filter).sort({ createdAt: -1 });
   const courseIds = courses.map((c) => c._id);
-  const [moduleCounts, lessonCounts, enrollmentCounts] = await Promise.all([
+  const [moduleCounts, lessonStats, enrollmentCounts] = await Promise.all([
     Module.aggregate([
       { $match: { courseId: { $in: courseIds } } },
       { $group: { _id: '$courseId', count: { $sum: 1 } } },
     ]),
     Lesson.aggregate([
       { $match: { courseId: { $in: courseIds } } },
-      { $group: { _id: '$courseId', count: { $sum: 1 } } },
+      {
+        $group: {
+          _id: '$courseId',
+          count: { $sum: 1 },
+          quizQuestionsCount: {
+            $sum: { $size: { $ifNull: ['$quiz.questions', []] } },
+          },
+        },
+      },
     ]),
     Enrollment.aggregate([
-      { $match: { courseId: { $in: courseIds } } },
+      { $match: { courseId: { $in: courseIds }, status: { $ne: 'Dropped' } } },
       { $group: { _id: '$courseId', count: { $sum: 1 } } },
     ]),
   ]);
 
   const modMap = new Map(moduleCounts.map((m) => [String(m._id), m.count]));
-  const lesMap = new Map(lessonCounts.map((l) => [String(l._id), l.count]));
+  const lesMap = new Map(lessonStats.map((l) => [String(l._id), l]));
   const enrMap = new Map(enrollmentCounts.map((e) => [String(e._id), e.count]));
 
-  const enriched = courses.map((c) => ({
-    ...c.toObject(),
-    moduleCount: modMap.get(String(c._id)) || 0,
-    lessonCount: lesMap.get(String(c._id)) || 0,
-    enrolledCount: enrMap.get(String(c._id)) || 0,
-  }));
+  const enriched = courses.map((c) => {
+    const ls = lesMap.get(String(c._id));
+    return {
+      ...c.toObject(),
+      moduleCount: modMap.get(String(c._id)) || 0,
+      lessonCount: ls?.count || 0,
+      quizQuestionCount: ls?.quizQuestionsCount || 0,
+      taskCount: (c.taskBlueprints || []).length,
+      enrolledCount: enrMap.get(String(c._id)) || 0,
+    };
+  });
 
   res.json({ success: true, data: enriched });
 });
 
 export const createCourse = asyncHandler(async (req: Request, res: Response) => {
-  const { title, code, category, description, objectives, level, estimatedHours, isPublished } =
-    req.body;
+  const {
+    title,
+    code,
+    category,
+    description,
+    objectives,
+    level,
+    estimatedHours,
+    durationWeeks,
+    internshipPeriodLabel,
+    targetDomains,
+    autoAssignOnInternCreate,
+    taskBlueprints,
+    isPublished,
+  } = req.body;
 
+  const weeks = Number(durationWeeks) || parseDurationWeeks(internshipPeriodLabel) || 12;
   const course = await Course.create({
     title,
     code: String(code).toUpperCase(),
@@ -107,6 +142,11 @@ export const createCourse = asyncHandler(async (req: Request, res: Response) => 
     objectives: Array.isArray(objectives) ? objectives : [],
     level: level || 'Beginner',
     estimatedHours: Number(estimatedHours) || 10,
+    durationWeeks: weeks,
+    internshipPeriodLabel: internshipPeriodLabel || `${weeks} Weeks`,
+    targetDomains: Array.isArray(targetDomains) && targetDomains.length > 0 ? targetDomains : [category],
+    autoAssignOnInternCreate: Boolean(autoAssignOnInternCreate),
+    taskBlueprints: Array.isArray(taskBlueprints) ? taskBlueprints : [],
     isPublished: Boolean(isPublished),
     publishedAt: isPublished ? new Date() : undefined,
     createdBy: req.user!._id,
@@ -151,6 +191,8 @@ export const getCourseDetail = asyncHandler(async (req: Request, res: Response) 
   if (!course) throw new AppError(404, 'Course not found', 'NOT_FOUND');
 
   let progress = null;
+  let courseAssignments: unknown[] = [];
+
   if (req.user!.role === 'STUDENT') {
     const intern = req.internProfile;
     if (!intern) throw new AppError(404, 'Intern profile not found', 'NOT_FOUND');
@@ -163,14 +205,42 @@ export const getCourseDetail = asyncHandler(async (req: Request, res: Response) 
       throw new AppError(403, 'You are not enrolled in this course', 'FORBIDDEN');
     }
     progress = await Progress.findOne({ internId: intern._id, courseId: course._id });
+
+    const assigned = await Assignment.find({
+      courseId: course._id,
+      isActive: true,
+      $or: [
+        { assignedInternIds: intern._id },
+        ...(intern.batchId ? [{ assignmentScope: 'BATCH', batchId: intern.batchId }] : []),
+      ],
+    }).sort({ deadline: 1 });
+    const subs = await Submission.find({
+      internId: intern._id,
+      assignmentId: { $in: assigned.map((a) => a._id) },
+    });
+    const subMap = new Map(subs.map((s) => [String(s.assignmentId), s]));
+    courseAssignments = assigned.map((a) => {
+      const sub = subMap.get(String(a._id)) || null;
+      const effectiveStatus = sub
+        ? sub.status
+        : new Date(a.deadline) < new Date()
+          ? 'Overdue'
+          : 'Assigned';
+      return { ...a.toObject(), effectiveStatus, mySubmission: sub };
+    });
+  } else {
+    courseAssignments = await Assignment.find({ courseId: course._id, isActive: true })
+      .sort({ deadline: 1 })
+      .limit(50);
   }
 
-  const [modules, lessons] = await Promise.all([
+  const [modules, lessons, enrolledCount] = await Promise.all([
     Module.find({ courseId: course._id }).sort({ orderIndex: 1 }),
     Lesson.find({
       courseId: course._id,
       ...(req.user!.role === 'STUDENT' ? { isPublished: true } : {}),
     }).sort({ orderIndex: 1 }),
+    Enrollment.countDocuments({ courseId: course._id, status: { $ne: 'Dropped' } }),
   ]);
 
   // Strip correct quiz answers for students before submission
@@ -197,6 +267,8 @@ export const getCourseDetail = asyncHandler(async (req: Request, res: Response) 
       course,
       modules: structuredModules,
       progress,
+      assignments: courseAssignments,
+      enrolledCount,
     },
   });
 });
@@ -211,10 +283,42 @@ export const createModule = asyncHandler(async (req: Request, res: Response) => 
     courseId,
     title: req.body.title,
     description: req.body.description || '',
+    weekLabel: req.body.weekLabel || '',
+    outcomes: Array.isArray(req.body.outcomes) ? req.body.outcomes : [],
     orderIndex: req.body.orderIndex ?? count,
   });
 
   res.status(201).json({ success: true, data: mod });
+});
+
+export const updateModule = asyncHandler(async (req: Request, res: Response) => {
+  const courseId = ensureValidObjectId(req.params.id, 'courseId');
+  const moduleId = ensureValidObjectId(req.params.moduleId, 'moduleId');
+  const mod = await Module.findOneAndUpdate(
+    { _id: moduleId, courseId },
+    {
+      ...(req.body.title !== undefined ? { title: req.body.title } : {}),
+      ...(req.body.description !== undefined ? { description: req.body.description } : {}),
+      ...(req.body.weekLabel !== undefined ? { weekLabel: req.body.weekLabel } : {}),
+      ...(Array.isArray(req.body.outcomes) ? { outcomes: req.body.outcomes } : {}),
+      ...(req.body.orderIndex !== undefined ? { orderIndex: req.body.orderIndex } : {}),
+    },
+    { new: true, runValidators: true }
+  );
+  if (!mod) throw new AppError(404, 'Module not found', 'NOT_FOUND');
+  res.json({ success: true, data: mod });
+});
+
+export const deleteModule = asyncHandler(async (req: Request, res: Response) => {
+  const courseId = ensureValidObjectId(req.params.id, 'courseId');
+  const moduleId = ensureValidObjectId(req.params.moduleId, 'moduleId');
+  const mod = await Module.findOneAndDelete({ _id: moduleId, courseId });
+  if (!mod) throw new AppError(404, 'Module not found', 'NOT_FOUND');
+
+  await Lesson.deleteMany({ moduleId, courseId });
+  const enrollments = await Enrollment.find({ courseId, status: { $ne: 'Dropped' } });
+  await Promise.all(enrollments.map((e) => recalculateCourseProgress(e.internId, courseId)));
+  res.json({ success: true, message: 'Module deleted' });
 });
 
 export const createLesson = asyncHandler(async (req: Request, res: Response) => {
@@ -264,12 +368,124 @@ export const createLesson = asyncHandler(async (req: Request, res: Response) => 
   res.status(201).json({ success: true, data: lesson });
 });
 
+export const updateLesson = asyncHandler(async (req: Request, res: Response) => {
+  const courseId = ensureValidObjectId(req.params.id, 'courseId');
+  const lessonId = ensureValidObjectId(req.params.lessonId, 'lessonId');
+  const lesson = await Lesson.findOneAndUpdate(
+    { _id: lessonId, courseId },
+    req.body,
+    { new: true, runValidators: true }
+  );
+  if (!lesson) throw new AppError(404, 'Lesson not found', 'NOT_FOUND');
+
+  const enrollments = await Enrollment.find({ courseId, status: { $ne: 'Dropped' } });
+  await Promise.all(enrollments.map((e) => recalculateCourseProgress(e.internId, courseId)));
+  res.json({ success: true, data: lesson });
+});
+
+export const deleteLesson = asyncHandler(async (req: Request, res: Response) => {
+  const courseId = ensureValidObjectId(req.params.id, 'courseId');
+  const lessonId = ensureValidObjectId(req.params.lessonId, 'lessonId');
+  const lesson = await Lesson.findOneAndDelete({ _id: lessonId, courseId });
+  if (!lesson) throw new AppError(404, 'Lesson not found', 'NOT_FOUND');
+
+  const enrollments = await Enrollment.find({ courseId, status: { $ne: 'Dropped' } });
+  await Promise.all(enrollments.map((e) => recalculateCourseProgress(e.internId, courseId)));
+  res.json({ success: true, message: 'Lesson deleted' });
+});
+
+export const addTaskBlueprint = asyncHandler(async (req: Request, res: Response) => {
+  const courseId = ensureValidObjectId(req.params.id, 'courseId');
+  const course = await Course.findById(courseId);
+  if (!course) throw new AppError(404, 'Course not found', 'NOT_FOUND');
+
+  const {
+    title,
+    weekLabel,
+    description,
+    instructions,
+    priority,
+    maxMarks,
+    evaluationCriteria,
+    dueOffsetPercent,
+    syncToEnrolled,
+  } = req.body;
+
+  course.taskBlueprints.push({
+    title,
+    weekLabel: weekLabel || 'Project Milestone',
+    description,
+    instructions: instructions || '',
+    priority: priority || 'High',
+    maxMarks: Number(maxMarks) || 100,
+    evaluationCriteria: Array.isArray(evaluationCriteria) ? evaluationCriteria : [],
+    dueOffsetPercent: Number(dueOffsetPercent) || 50,
+  });
+  await course.save();
+
+  let tasksSynced = 0;
+  if (syncToEnrolled) {
+    const enrollments = await Enrollment.find({ courseId, status: { $ne: 'Dropped' } });
+    const interns = await Intern.find({
+      _id: { $in: enrollments.map((e) => e.internId) },
+    }).select('_id userId startDate endDate');
+    for (const intern of interns) {
+      tasksSynced += await syncCourseTasksForIntern(course, intern, req.user!._id);
+    }
+  }
+
+  res.status(201).json({ success: true, data: { course, tasksSynced } });
+});
+
+export const deleteTaskBlueprint = asyncHandler(async (req: Request, res: Response) => {
+  const courseId = ensureValidObjectId(req.params.id, 'courseId');
+  const taskId = ensureValidObjectId(req.params.taskId, 'taskId');
+  const course = await Course.findByIdAndUpdate(
+    courseId,
+    { $pull: { taskBlueprints: { _id: taskId } } },
+    { new: true }
+  );
+  if (!course) throw new AppError(404, 'Course not found', 'NOT_FOUND');
+  res.json({ success: true, data: course });
+});
+
+export const syncCourseTasksToEnrolled = asyncHandler(async (req: Request, res: Response) => {
+  const courseId = ensureValidObjectId(req.params.id, 'courseId');
+  const course = await Course.findById(courseId);
+  if (!course) throw new AppError(404, 'Course not found', 'NOT_FOUND');
+
+  const enrollments = await Enrollment.find({ courseId, status: { $ne: 'Dropped' } });
+  const interns = await Intern.find({
+    _id: { $in: enrollments.map((e) => e.internId) },
+  }).select('_id userId startDate endDate');
+
+  let tasksCreated = 0;
+  for (const intern of interns) {
+    tasksCreated += await syncCourseTasksForIntern(course, intern, req.user!._id);
+  }
+
+  res.json({ success: true, data: { enrolledCount: interns.length, tasksCreated } });
+});
+
 export const assignCourse = asyncHandler(async (req: Request, res: Response) => {
   const courseId = ensureValidObjectId(req.params.id, 'courseId');
   const course = await Course.findById(courseId);
   if (!course) throw new AppError(404, 'Course not found', 'NOT_FOUND');
 
-  const { internIds = [], batchId } = req.body as { internIds?: string[]; batchId?: string };
+  const {
+    internIds = [],
+    batchId,
+    internshipPeriod,
+    matchTrackOnly = false,
+    syncTasks = true,
+  } = req.body as {
+    internIds?: string[];
+    batchId?: string;
+    internshipPeriod?: string;
+    matchTrackOnly?: boolean;
+    syncTasks?: boolean;
+  };
+
   let targetInternIds: mongoose.Types.ObjectId[] = internIds.map((id) =>
     ensureValidObjectId(id, 'internId')
   );
@@ -280,57 +496,69 @@ export const assignCourse = asyncHandler(async (req: Request, res: Response) => 
     targetInternIds = targetInternIds.concat(batchInterns.map((i) => i._id));
   }
 
+  if (internshipPeriod || matchTrackOnly) {
+    const activeInterns = await Intern.find({
+      status: { $nin: ['Withdrawn', 'Completed'] },
+    }).select('_id durationLabel technologyDomain internshipRole');
+    const targetWeeks =
+      internshipPeriod && internshipPeriod !== 'ALL'
+        ? parseDurationWeeks(internshipPeriod)
+        : null;
+
+    const matched = activeInterns.filter((intern) => {
+      if (targetWeeks !== null) {
+        const internWeeks = parseDurationWeeks(intern.durationLabel);
+        if (internWeeks !== targetWeeks && intern.durationLabel !== internshipPeriod) {
+          return false;
+        }
+      }
+      if (matchTrackOnly) {
+        return (
+          doesCourseMatchDomain(course, intern.technologyDomain) ||
+          doesCourseMatchDomain(course, intern.internshipRole)
+        );
+      }
+      return true;
+    });
+
+    targetInternIds = targetInternIds.concat(matched.map((i) => i._id));
+  }
+
   const uniqueInternIds = Array.from(new Set(targetInternIds.map((id) => String(id)))).map(
     (id) => new mongoose.Types.ObjectId(id)
   );
 
   if (uniqueInternIds.length === 0) {
-    throw new AppError(400, 'Select at least one intern or batch to assign', 'NO_TARGETS');
+    throw new AppError(
+      400,
+      'No matching interns found for the selected batch, internship period, or selection.',
+      'NO_TARGETS'
+    );
   }
 
-  const createdEnrollments = [];
-  for (const iid of uniqueInternIds) {
-    const enrollment = await Enrollment.findOneAndUpdate(
-      { internId: iid, courseId },
-      {
-        internId: iid,
-        courseId,
-        batchId: batchId ? ensureValidObjectId(batchId, 'batchId') : undefined,
-        assignedBy: req.user!._id,
-        status: 'Active',
-      },
-      { upsert: true, new: true }
-    );
-    await Progress.findOneAndUpdate(
-      { internId: iid, courseId },
-      { $setOnInsert: { internId: iid, courseId } },
-      { upsert: true }
-    );
-    await recalculateCourseProgress(iid, courseId);
-    createdEnrollments.push(enrollment);
-  }
-
-  const interns = await Intern.find({ _id: { $in: uniqueInternIds } }).select('userId');
-  await createBulkNotifications(
-    interns.map((i) => i.userId),
-    {
-      type: 'COURSE_ASSIGNED',
-      title: 'New Course Assigned',
-      message: `You have been enrolled in "${course.title}" (${course.code}).`,
-      link: `/student/courses/${course._id}`,
-      metadata: { courseId: String(course._id) },
-    }
-  );
+  const result = await enrollInternsInCourse({
+    course,
+    internIds: uniqueInternIds,
+    assignedByUserId: req.user!._id,
+    batchId: batchId ? ensureValidObjectId(batchId, 'batchId') : undefined,
+    syncTasks,
+  });
 
   await recordAuditLog({
     req,
     action: 'COURSE_ASSIGNED',
     resourceType: 'Course',
     resourceId: course._id,
-    details: { assignedCount: uniqueInternIds.length, batchId },
+    details: {
+      enrolledCount: result.enrolledCount,
+      tasksCreated: result.tasksCreated,
+      batchId,
+      internshipPeriod,
+      matchTrackOnly,
+    },
   });
 
-  res.json({ success: true, data: { enrolledCount: createdEnrollments.length } });
+  res.json({ success: true, data: result });
 });
 
 export const completeLesson = asyncHandler(async (req: Request, res: Response) => {
@@ -388,10 +616,16 @@ export const submitLessonQuiz = asyncHandler(async (req: Request, res: Response)
 
   const totalQuestions = lesson.quiz.questions.length;
   let correctCount = 0;
-  lesson.quiz.questions.forEach((q, idx) => {
-    if (answers[idx] === q.correctOptionIndex) {
-      correctCount += 1;
-    }
+  const questionResults = lesson.quiz.questions.map((q, idx) => {
+    const isCorrect = answers[idx] === q.correctOptionIndex;
+    if (isCorrect) correctCount += 1;
+    return {
+      questionIndex: idx,
+      selectedOptionIndex: answers[idx] ?? -1,
+      correctOptionIndex: q.correctOptionIndex,
+      isCorrect,
+      explanation: q.explanation || '',
+    };
   });
 
   const score = Math.round((correctCount / totalQuestions) * 100);
@@ -426,6 +660,7 @@ export const submitLessonQuiz = asyncHandler(async (req: Request, res: Response)
       correctCount,
       totalQuestions,
       passed,
+      questionResults,
       progress: updated,
     },
   });

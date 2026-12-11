@@ -14,6 +14,7 @@ export interface IAssignment extends Document {
   priority: AssignmentPriority;
   evaluationCriteria: string[];
   maxMarks: number;
+  weekLabel?: string;
   referenceDocumentIds: mongoose.Types.ObjectId[];
   isActive: boolean;
   createdBy: mongoose.Types.ObjectId;
@@ -78,6 +79,10 @@ const assignmentSchema = new Schema<IAssignment>(
       required: true,
       default: 100,
       min: 1,
+    },
+    weekLabel: {
+      type: String,
+      trim: true,
     },
     referenceDocumentIds: [
       {
