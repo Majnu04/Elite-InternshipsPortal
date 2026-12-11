@@ -114,6 +114,7 @@ router.post('/attendance', authorizeRoles(...STAFF_ROLES), internshipCtrl.record
 // Courses, Modules, Lessons, Progress, Enrollments
 router.get('/courses', courseCtrl.listCourses);
 router.post('/courses', authorizeRoles(...ADMIN_ROLES), courseCtrl.createCourse);
+router.post('/courses/provision-catalog', authorizeRoles(...ADMIN_ROLES), courseCtrl.provisionCourseCatalog);
 router.get('/courses/:id', courseCtrl.getCourseDetail);
 router.patch('/courses/:id', authorizeRoles(...ADMIN_ROLES), courseCtrl.updateCourse);
 router.post('/courses/:id/modules', authorizeRoles(...ADMIN_ROLES), courseCtrl.createModule);

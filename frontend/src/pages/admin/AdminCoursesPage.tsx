@@ -180,6 +180,22 @@ export const AdminCoursesPage: React.FC = () => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['courses'] }),
   });
 
+  const provisionCatalogMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{ data: { coursesSeeded: unknown[]; enrollmentsVerified: number } }>(
+        '/courses/provision-catalog',
+        { method: 'POST' }
+      ),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['courses'] });
+      queryClient.invalidateQueries({ queryKey: ['programs'] });
+      setMsg(
+        `Synced ${res.data.coursesSeeded.length} official domain courses & programs (${res.data.enrollmentsVerified} active intern enrollment(s) verified).`
+      );
+    },
+    onError: (e) => setMsg(e instanceof Error ? e.message : 'Unable to sync catalog'),
+  });
+
   const assignMutation = useMutation({
     mutationFn: () =>
       apiRequest<{ data: { enrolledCount: number; tasksCreated?: number } }>(
@@ -220,17 +236,30 @@ export const AdminCoursesPage: React.FC = () => {
         title="Course Management"
         subtitle="Structured internship learning tracks with modules, lessons, quizzes, reference guides, and period-scaled tasks."
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              setModalErr(null);
-              setCreateOpen(true);
-            }}
-            className="btn-primary"
-          >
-            <Plus className="h-4 w-4" />
-            Create Course
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => provisionCatalogMutation.mutate()}
+              disabled={provisionCatalogMutation.isPending}
+              className="btn-secondary"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${provisionCatalogMutation.isPending ? 'animate-spin' : ''}`}
+              />
+              {provisionCatalogMutation.isPending ? 'Syncing Catalog...' : 'Load Official Catalog'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setModalErr(null);
+                setCreateOpen(true);
+              }}
+              className="btn-primary"
+            >
+              <Plus className="h-4 w-4" />
+              Create Course
+            </button>
+          </div>
         }
       />
 
@@ -282,8 +311,21 @@ export const AdminCoursesPage: React.FC = () => {
       ) : filteredCourses.length === 0 ? (
         <EmptyState
           title="No matching courses found"
-          description="Create a training track or clear your filters to inspect available internship courses."
+          description="Load the 16 official domain tracks (4 modules & 8 lessons each), create a custom track, or clear your filters."
           icon={BookOpen}
+          action={
+            <button
+              type="button"
+              onClick={() => provisionCatalogMutation.mutate()}
+              disabled={provisionCatalogMutation.isPending}
+              className="btn-primary text-xs"
+            >
+              <Sparkles className="h-4 w-4" />
+              {provisionCatalogMutation.isPending
+                ? 'Loading Official Courses...'
+                : 'Load All 16 Official Domain Courses'}
+            </button>
+          }
         />
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">

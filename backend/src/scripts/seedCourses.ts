@@ -1335,149 +1335,129 @@ Monitor Latency (p95/p99), Traffic (requests/sec), Errors (5xx rate), and Satura
   },
 ];
 
-export async function runSeedCourses() {
+export async function runSeedCourses(ownerUserId?: mongoose.Types.ObjectId) {
   if (mongoose.connection.readyState === 0) {
-    await mongoose.connect(env.mongodbUri);
+    await mongoose.connect(env.mongodbUri, { dbName: env.mongodbDbName });
   }
 
-  const adminUser =
-    (await User.findOne({ role: 'SUPER_ADMIN', isActive: true })) ||
-    (await User.findOne({ role: 'ADMIN', isActive: true }));
-
-  if (!adminUser) {
-    throw new Error('No SUPER_ADMIN or ADMIN user found to own seeded courses.');
+  let resolvedOwnerId = ownerUserId;
+  if (!resolvedOwnerId) {
+    const adminUser =
+      (await User.findOne({ role: 'SUPER_ADMIN', isActive: true })) ||
+      (await User.findOne({ role: 'ADMIN', isActive: true }));
+    if (!adminUser) {
+      throw new Error('No SUPER_ADMIN or ADMIN user found to own seeded courses.');
+    }
+    resolvedOwnerId = adminUser._id;
   }
-
-  const summary: Array<{
-    code: string;
-    title: string;
-    modules: number;
-    lessons: number;
-    quizQuestions: number;
-    tasks: number;
-  }> = [];
 
   const allSeeds = [...COURSE_CATALOG, ...OFFICIAL_DOMAIN_COURSES];
-  for (const seed of allSeeds) {
-    // Also ensure corresponding InternshipProgram exists cleanly
-    const programCode = `${seed.code}-PROG`;
-    await InternshipProgram.findOneAndUpdate(
-      { code: programCode },
-      {
-        title: `${seed.category} Internship Program (${seed.internshipPeriodLabel})`,
-        code: programCode,
-        description: seed.description,
-        technologyDomain: seed.category,
-        durationWeeks: seed.durationWeeks,
-        durationLabel: seed.internshipPeriodLabel,
-        mode: 'Remote',
-        objectives: seed.objectives,
-        isActive: true,
-        createdBy: adminUser._id,
-      },
-      { upsert: true, new: true }
-    );
-
-    const course = await Course.findOneAndUpdate(
-      { code: seed.code },
-      {
-        title: seed.title,
-        code: seed.code,
-        category: seed.category,
-        description: seed.description,
-        objectives: seed.objectives,
-        level: seed.level,
-        estimatedHours: seed.estimatedHours,
-        durationWeeks: seed.durationWeeks,
-        internshipPeriodLabel: seed.internshipPeriodLabel,
-        targetDomains: seed.targetDomains,
-        autoAssignOnInternCreate: true,
-        taskBlueprints: seed.taskBlueprints,
-        isPublished: true,
-        publishedAt: new Date(),
-        createdBy: adminUser._id,
-      },
-      { upsert: true, new: true }
-    );
-
-    let totalLessons = 0;
-    let totalQuizQuestions = 0;
-
-    for (let mIdx = 0; mIdx < seed.modules.length; mIdx += 1) {
-      const mSeed = seed.modules[mIdx];
-      let mod = await Module.findOne({ courseId: course._id, orderIndex: mIdx });
-      if (!mod) {
-        mod = await Module.create({
-          courseId: course._id,
-          title: mSeed.title,
-          weekLabel: mSeed.weekLabel,
-          description: mSeed.description,
-          outcomes: mSeed.outcomes,
-          orderIndex: mIdx,
-        });
-      } else {
-        mod.title = mSeed.title;
-        mod.weekLabel = mSeed.weekLabel;
-        mod.description = mSeed.description;
-        mod.outcomes = mSeed.outcomes;
-        await mod.save();
-      }
-
-      for (let lIdx = 0; lIdx < mSeed.lessons.length; lIdx += 1) {
-        const lSeed = mSeed.lessons[lIdx];
-        totalLessons += 1;
-        totalQuizQuestions += lSeed.quiz.questions.length;
-
-        const existingLesson = await Lesson.findOne({
-          courseId: course._id,
-          moduleId: mod._id,
-          orderIndex: lIdx,
-        });
-
-        if (!existingLesson) {
-          await Lesson.create({
-            courseId: course._id,
-            moduleId: mod._id,
-            title: lSeed.title,
-            summary: lSeed.summary,
-            content: lSeed.content,
-            durationMinutes: lSeed.durationMinutes,
-            orderIndex: lIdx,
-            resources: lSeed.resources,
-            quiz: lSeed.quiz,
+  const summary = await Promise.all(
+    allSeeds.map(async (seed) => {
+      const programCode = `${seed.code}-PROG`;
+      const [, course] = await Promise.all([
+        InternshipProgram.findOneAndUpdate(
+          { code: programCode },
+          {
+            title: `${seed.category} Internship Program (${seed.internshipPeriodLabel})`,
+            code: programCode,
+            description: seed.description,
+            technologyDomain: seed.category,
+            durationWeeks: seed.durationWeeks,
+            durationLabel: seed.internshipPeriodLabel,
+            mode: 'Remote',
+            objectives: seed.objectives,
+            isActive: true,
+            createdBy: resolvedOwnerId,
+          },
+          { upsert: true, new: true }
+        ),
+        Course.findOneAndUpdate(
+          { code: seed.code },
+          {
+            title: seed.title,
+            code: seed.code,
+            category: seed.category,
+            description: seed.description,
+            objectives: seed.objectives,
+            level: seed.level,
+            estimatedHours: seed.estimatedHours,
+            durationWeeks: seed.durationWeeks,
+            internshipPeriodLabel: seed.internshipPeriodLabel,
+            targetDomains: seed.targetDomains,
+            autoAssignOnInternCreate: true,
+            taskBlueprints: seed.taskBlueprints,
             isPublished: true,
-          });
-        } else {
-          existingLesson.title = lSeed.title;
-          existingLesson.summary = lSeed.summary;
-          existingLesson.content = lSeed.content;
-          existingLesson.durationMinutes = lSeed.durationMinutes;
-          existingLesson.resources = lSeed.resources;
-          existingLesson.quiz = lSeed.quiz;
-          existingLesson.isPublished = true;
-          await existingLesson.save();
-        }
-      }
-    }
+            publishedAt: new Date(),
+            createdBy: resolvedOwnerId,
+          },
+          { upsert: true, new: true }
+        ),
+      ]);
 
-    summary.push({
-      code: course.code,
-      title: course.title,
-      modules: seed.modules.length,
-      lessons: totalLessons,
-      quizQuestions: totalQuizQuestions,
-      tasks: seed.taskBlueprints.length,
-    });
-  }
+      let totalLessons = 0;
+      let totalQuizQuestions = 0;
+
+      await Promise.all(
+        seed.modules.map(async (mSeed, mIdx) => {
+          const mod = await Module.findOneAndUpdate(
+            { courseId: course._id, orderIndex: mIdx },
+            {
+              courseId: course._id,
+              title: mSeed.title,
+              weekLabel: mSeed.weekLabel,
+              description: mSeed.description,
+              outcomes: mSeed.outcomes,
+              orderIndex: mIdx,
+            },
+            { upsert: true, new: true }
+          );
+
+          await Promise.all(
+            mSeed.lessons.map(async (lSeed, lIdx) => {
+              totalLessons += 1;
+              totalQuizQuestions += lSeed.quiz.questions.length;
+
+              await Lesson.findOneAndUpdate(
+                { courseId: course._id, moduleId: mod._id, orderIndex: lIdx },
+                {
+                  courseId: course._id,
+                  moduleId: mod._id,
+                  title: lSeed.title,
+                  summary: lSeed.summary,
+                  content: lSeed.content,
+                  durationMinutes: lSeed.durationMinutes,
+                  orderIndex: lIdx,
+                  resources: lSeed.resources,
+                  quiz: lSeed.quiz,
+                  isPublished: true,
+                },
+                { upsert: true, new: true }
+              );
+            })
+          );
+        })
+      );
+
+      return {
+        code: course.code,
+        title: course.title,
+        modules: seed.modules.length,
+        lessons: totalLessons,
+        quizQuestions: totalQuizQuestions,
+        tasks: seed.taskBlueprints.length,
+      };
+    })
+  );
 
   // Assign matching published courses & period-scaled tasks to all existing active interns
   const activeInterns = await Intern.find({
     status: { $nin: ['Withdrawn', 'Completed'] },
   });
-  let autoAssignedLinks = 0;
-  for (const intern of activeInterns) {
-    autoAssignedLinks += await autoAssignMatchingCoursesForIntern(intern, adminUser._id);
-  }
+  const enrollmentCounts = await Promise.all(
+    activeInterns.map((intern) => autoAssignMatchingCoursesForIntern(intern, resolvedOwnerId!))
+  );
+  const autoAssignedLinks = enrollmentCounts.reduce((acc, n) => acc + n, 0);
 
   return {
     coursesSeeded: summary,

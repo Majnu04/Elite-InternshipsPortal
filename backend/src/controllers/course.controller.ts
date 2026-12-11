@@ -16,8 +16,26 @@ import {
   syncCourseTasksForIntern,
 } from '../services/courseAssignment.service';
 import { createBulkNotifications } from '../services/notification.service';
+import { runSeedCourses } from '../scripts/seedCourses';
 import { recordAuditLog } from '../services/audit.service';
 import { AppError, asyncHandler, ensureValidObjectId } from '../utils/errors';
+
+export const provisionCourseCatalog = asyncHandler(async (req: Request, res: Response) => {
+  const result = await runSeedCourses(req.user!._id);
+
+  await recordAuditLog({
+    req,
+    action: 'COURSE_CATALOG_PROVISIONED',
+    resourceType: 'Course',
+    details: {
+      courseCount: result.coursesSeeded.length,
+      existingInternsEvaluated: result.existingInternsEvaluated,
+      enrollmentsVerified: result.enrollmentsVerified,
+    },
+  });
+
+  res.json({ success: true, data: result });
+});
 
 export const listCourses = asyncHandler(async (req: Request, res: Response) => {
   const { category, search, publishedOnly } = req.query as Record<string, string | undefined>;
