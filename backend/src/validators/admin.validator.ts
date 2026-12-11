@@ -57,11 +57,7 @@ export const updateInternSchema = z.object({
     .optional(),
   isActive: z.boolean().optional(),
   notes: z.string().max(1000).optional(),
-  })
-  .refine((data) => data.autoGeneratePassword || (data.password && data.password.length >= 8), {
-    message: 'Password must be at least 8 characters unless auto-generation is enabled',
-    path: ['password'],
-  });
+});
 
 export const createProgramSchema = z.object({
   title: z.string().min(2).max(160).trim(),
