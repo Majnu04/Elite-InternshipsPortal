@@ -38,9 +38,15 @@ export interface CertificatePdfInput {
   certificateId: string;
   companyName: string;
   companyWebsite: string;
+  companyAddress?: string;
+  udyamRegNo?: string;
   studentName: string;
+  internCode?: string;
+  internshipRole?: string;
   internshipDomain: string;
   internshipDuration: string;
+  startDate?: Date;
+  endDate?: Date;
   completionDate: Date;
   issuedAt: Date;
   authorityName: string;
@@ -703,35 +709,40 @@ export async function generateOfferLetterPdf(input: OfferLetterPdfInput): Promis
 
 export async function generateCertificatePdf(input: CertificatePdfInput): Promise<Buffer> {
   const qrDataUrl = await QRCode.toDataURL(input.verificationUrl, {
-    width: 160,
+    width: 180,
     margin: 1,
-    color: { dark: '#020617', light: '#FFFFFF' },
+    color: { dark: '#141414', light: '#FFFFFF' },
   });
   const qrBase64 = qrDataUrl.replace(/^data:image\/png;base64,/, '');
   const qrBuffer = Buffer.from(qrBase64, 'base64');
 
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 40 });
+    const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 0 });
     const chunks: Buffer[] = [];
 
     doc.on('data', (chunk: Buffer) => chunks.push(chunk));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    const w = doc.page.width;
-    const h = doc.page.height;
+    const w = doc.page.width; // 841.89
+    const h = doc.page.height; // 595.28
 
+    // Crisp corporate white sheet + multi-layer executive border (#141414 + #C9971A gold)
     doc.rect(0, 0, w, h).fill('#FFFFFF');
-    doc.rect(18, 18, w - 36, h - 36).lineWidth(3).stroke('#020617');
-    doc.rect(26, 26, w - 52, h - 52).lineWidth(1).stroke('#2563EB');
+    doc.rect(18, 18, w - 36, h - 36).lineWidth(3.5).stroke('#141414');
+    doc.rect(26, 26, w - 52, h - 52).lineWidth(1.5).stroke('#C9971A');
+    doc.rect(31, 31, w - 62, h - 62).lineWidth(0.6).stroke('#CBD5E1');
 
-    doc.rect(26, 26, w - 52, 84).fill('#020617');
-    const logoPath = resolveAsset('logo.png');
-    if (logoPath) {
+    // Executive dark header banner matching official Offer Letter branding
+    doc.rect(26, 26, w - 52, 88).fill('#141414');
+    doc.rect(26, 114, w - 52, 3).fill('#C9971A');
+
+    const logoBuf = resolveAsset('logo.png');
+    if (logoBuf) {
       try {
-        doc.image(logoPath, 48, 34, { fit: [72, 68] });
+        doc.image(logoBuf, 44, 34, { fit: [72, 72] });
       } catch {
-        // Fallback text
+        // Fallback if logo unreadable
       }
     }
 
@@ -739,85 +750,262 @@ export async function generateCertificatePdf(input: CertificatePdfInput): Promis
       .fillColor('#FFFFFF')
       .font('Helvetica-Bold')
       .fontSize(20)
-      .text(input.companyName.toUpperCase(), 132, 46);
+      .text(input.companyName.toUpperCase(), 130, 42);
     doc
-      .fillColor('#8BB5FF')
+      .fillColor('#E5E7EB')
       .font('Helvetica')
+      .fontSize(9)
+      .text(
+        input.udyamRegNo
+          ? `UDYAM Reg. No: ${input.udyamRegNo}  |  ${input.companyWebsite}`
+          : input.companyWebsite,
+        130,
+        68
+      );
+    doc
+      .fillColor('#9CA3AF')
+      .font('Helvetica')
+      .fontSize(8.5)
+      .text(
+        input.companyAddress || 'Hafeezpet, Hyderabad, Telangana, India - 500049',
+        130,
+        83
+      );
+
+    // Top-right credential badge inside header
+    doc.roundedRect(w - 226, 44, 182, 50, 6).lineWidth(1).strokeColor('#C9971A').fillAndStroke('#1E293B', '#C9971A');
+    doc
+      .fillColor('#D4A017')
+      .font('Helvetica-Bold')
+      .fontSize(8)
+      .text('VERIFIED CREDENTIAL ID', w - 220, 53, { width: 170, align: 'center' });
+    doc
+      .fillColor('#FFFFFF')
+      .font('Courier-Bold')
       .fontSize(10.5)
-      .text(`OFFICIAL INTERNSHIP COMPLETION CERTIFICATE  |  ${input.companyWebsite}`, 132, 74);
+      .text(input.certificateId, w - 220, 69, { width: 170, align: 'center' });
 
+    // Certificate Hero Title
     doc
-      .fillColor('#2563EB')
+      .fillColor('#C9971A')
       .font('Helvetica-Bold')
-      .fontSize(12)
-      .text('CERTIFICATE OF COMPLETION', 0, 140, { align: 'center', width: w });
+      .fontSize(9.5)
+      .text('OFFICIAL INTERNSHIP CREDENTIAL', 0, 134, {
+        align: 'center',
+        width: w,
+        characterSpacing: 2,
+      });
 
     doc
-      .fillColor('#475569')
-      .font('Helvetica')
-      .fontSize(12)
-      .text('This is to formally certify that', 0, 174, { align: 'center', width: w });
-
-    doc
-      .fillColor('#020617')
+      .fillColor('#141414')
       .font('Helvetica-Bold')
-      .fontSize(28)
-      .text(input.studentName, 60, 202, { align: 'center', width: w - 120 });
+      .fontSize(24)
+      .text('CERTIFICATE OF COMPLETION', 0, 151, {
+        align: 'center',
+        width: w,
+        characterSpacing: 1.2,
+      });
 
+    // Centered gold & charcoal decorative divider
     doc
-      .moveTo(w / 2 - 170, 242)
-      .lineTo(w / 2 + 170, 242)
+      .moveTo(w / 2 - 140, 184)
+      .lineTo(w / 2 - 34, 184)
+      .strokeColor('#CBD5E1')
+      .lineWidth(1)
+      .stroke();
+    doc
+      .moveTo(w / 2 - 28, 184)
+      .lineTo(w / 2 + 28, 184)
+      .strokeColor('#C9971A')
+      .lineWidth(2.2)
+      .stroke();
+    doc
+      .moveTo(w / 2 + 34, 184)
+      .lineTo(w / 2 + 140, 184)
       .strokeColor('#CBD5E1')
       .lineWidth(1)
       .stroke();
 
     doc
+      .fillColor('#475569')
+      .font('Helvetica')
+      .fontSize(10.5)
+      .text('THIS IS TO FORMALLY CERTIFY THAT', 0, 198, {
+        align: 'center',
+        width: w,
+        characterSpacing: 1,
+      });
+
+    // Recipient Name
+    doc
+      .fillColor('#0F172A')
+      .font('Helvetica-Bold')
+      .fontSize(28)
+      .text(input.studentName, 60, 217, { align: 'center', width: w - 120 });
+
+    doc
+      .moveTo(w / 2 - 165, 253)
+      .lineTo(w / 2 + 165, 253)
+      .strokeColor('#C9971A')
+      .lineWidth(1.5)
+      .stroke();
+
+    const subIdentityParts = [
+      input.internCode ? `Intern ID: ${input.internCode}` : '',
+      input.internshipRole ? `Role: ${input.internshipRole}` : '',
+    ].filter(Boolean);
+    if (subIdentityParts.length > 0) {
+      doc
+        .fillColor('#2563EB')
+        .font('Helvetica-Bold')
+        .fontSize(9.5)
+        .text(subIdentityParts.join('   •   '), 60, 261, { align: 'center', width: w - 120 });
+    }
+
+    const periodText =
+      input.startDate && input.endDate
+        ? ` (${formatLongDate(input.startDate)} to ${formatLongDate(input.endDate)})`
+        : '';
+
+    doc
       .fillColor('#334155')
       .font('Helvetica')
-      .fontSize(12.5)
+      .fontSize(11.5)
       .text(
-        `has successfully completed the structured internship program in ${input.internshipDomain} with ${input.companyName} for a duration of ${input.internshipDuration}, fulfilling all prescribed training, project, and evaluation requirements as of ${formatLongDate(input.completionDate)}.`,
-        96,
-        262,
-        { align: 'center', width: w - 192, lineGap: 5 }
+        `has successfully completed the structured internship program in ${input.internshipDomain} with ${input.companyName} for a duration of ${input.internshipDuration}${periodText}, fulfilling all prescribed technical training modules, practical project deliverables, mentor evaluations, and completion standards as of ${formatLongDate(input.completionDate)}.`,
+        86,
+        subIdentityParts.length > 0 ? 282 : 270,
+        { align: 'center', width: w - 172, lineGap: 4 }
       );
 
-    const footerY = 390;
+    // 4-Column Credential Summary Bar
+    const stripY = 350;
+    const stripX = 56;
+    const stripW = w - 112;
+    const colW = stripW / 4;
+    const summaryCells = [
+      { label: 'TECHNOLOGY DOMAIN', value: input.internshipDomain },
+      { label: 'PROGRAM DURATION', value: input.internshipDuration },
+      { label: 'COMPLETION DATE', value: formatLongDate(input.completionDate) },
+      { label: 'ISSUED ON', value: formatLongDate(input.issuedAt) },
+    ];
 
+    doc.roundedRect(stripX, stripY, stripW, 42, 4).fillAndStroke('#F8FAFC', '#E2E8F0');
+    summaryCells.forEach((cell, idx) => {
+      const cx = stripX + idx * colW;
+      if (idx > 0) {
+        doc
+          .moveTo(cx, stripY + 7)
+          .lineTo(cx, stripY + 35)
+          .strokeColor('#E2E8F0')
+          .lineWidth(0.8)
+          .stroke();
+      }
+      doc
+        .fillColor('#64748B')
+        .font('Helvetica-Bold')
+        .fontSize(7.5)
+        .text(cell.label, cx + 8, stripY + 8, { width: colW - 16, align: 'center' });
+      doc
+        .fillColor('#0F172A')
+        .font('Helvetica-Bold')
+        .fontSize(9.5)
+        .text(cell.value, cx + 8, stripY + 21, {
+          width: colW - 16,
+          align: 'center',
+          ellipsis: true,
+          lineBreak: false,
+        });
+    });
+
+    // Bottom Executive Signatory, Official Stamp & QR Verification Block
+    const sigImgBuf = resolveAsset('signature.png');
+    const stampImgBuf = resolveAsset('stamp.png');
+
+    // Left: Authorized Signature & Authority Details
+    const sigX = 56;
+    if (sigImgBuf) {
+      try {
+        doc.image(sigImgBuf, sigX + 10, 408, { fit: [148, 48] });
+      } catch {
+        // Fallback if signature unreadable
+      }
+    }
+    doc.moveTo(sigX, 464).lineTo(sigX + 195, 464).strokeColor('#141414').lineWidth(1).stroke();
     doc
-      .fillColor('#020617')
+      .fillColor('#111827')
       .font('Helvetica-Bold')
-      .fontSize(11)
-      .text('Authorized Issuing Authority', 60, footerY);
+      .fontSize(10.5)
+      .text(input.authorityName, sigX, 471);
+    doc
+      .fillColor('#475569')
+      .font('Helvetica-Bold')
+      .fontSize(9)
+      .text(input.authorityTitle || 'Authorised Signatory', sigX, 486);
     doc
       .fillColor('#334155')
       .font('Helvetica')
-      .fontSize(10.5)
-      .text(input.authorityName, 60, footerY + 20)
-      .text(input.authorityTitle, 60, footerY + 36)
-      .text(input.companyName, 60, footerY + 52);
+      .fontSize(8.5)
+      .text(input.companyName, sigX, 499);
 
+    // Center: Official Company Stamp / Seal
+    const stampCenterX = w / 2 - 52;
+    if (stampImgBuf) {
+      try {
+        doc.image(stampImgBuf, stampCenterX, 404, { fit: [104, 104] });
+      } catch {
+        // Fallback if stamp unreadable
+      }
+    }
     doc
-      .fillColor('#020617')
+      .fillColor('#64748B')
       .font('Helvetica-Bold')
-      .fontSize(10.5)
-      .text('Certificate Details', 310, footerY);
-    doc
-      .fillColor('#334155')
-      .font('Helvetica')
-      .fontSize(9.5)
-      .text(`Certificate ID: ${input.certificateId}`, 310, footerY + 20)
-      .text(`Completion Date: ${formatLongDate(input.completionDate)}`, 310, footerY + 36)
-      .text(`Issued Date: ${formatLongDate(input.issuedAt)}`, 310, footerY + 52)
-      .fillColor('#2563EB')
-      .text(`Verify: ${input.verificationUrl}`, 310, footerY + 68, { width: 320 });
+      .fontSize(7.5)
+      .text('OFFICIAL COMPANY SEAL', stampCenterX - 10, 514, { width: 124, align: 'center' });
 
-    doc.image(qrBuffer, w - 165, footerY - 8, { width: 96, height: 96 });
+    // Right: QR Code + Public Verification Details
+    const qrX = w - 146;
+    const qrY = 408;
+    doc.roundedRect(qrX - 4, qrY - 4, 96, 96, 4).fillAndStroke('#FFFFFF', '#CBD5E1');
+    doc.image(qrBuffer, qrX, qrY, { width: 88, height: 88 });
     doc
       .fillColor('#64748B')
       .font('Helvetica')
+      .fontSize(7.5)
+      .text('Scan to verify', qrX - 4, 507, { width: 96, align: 'center' });
+
+    const verifyMetaX = w - 328;
+    doc
+      .fillColor('#0F172A')
+      .font('Helvetica-Bold')
+      .fontSize(8.5)
+      .text('DIGITAL VERIFICATION', verifyMetaX, 424, { width: 170, align: 'right' });
+    doc
+      .fillColor('#475569')
+      .font('Helvetica')
       .fontSize(8)
-      .text('Scan to verify', w - 165, footerY + 90, { width: 96, align: 'center' });
+      .text(`Certificate ID: ${input.certificateId}`, verifyMetaX, 439, {
+        width: 170,
+        align: 'right',
+      })
+      .text('Verify authenticity online at:', verifyMetaX, 454, { width: 170, align: 'right' });
+    doc
+      .fillColor('#2563EB')
+      .font('Helvetica')
+      .fontSize(7.5)
+      .text(input.verificationUrl, verifyMetaX, 467, { width: 170, align: 'right' });
+
+    // Subtle footer line inside inner border
+    doc
+      .fillColor('#94A3B8')
+      .font('Helvetica')
+      .fontSize(7.5)
+      .text(
+        `${input.companyName}  •  Official Internship Completion Certificate  •  ${input.companyWebsite}`,
+        36,
+        543,
+        { width: w - 72, align: 'center' }
+      );
 
     doc.end();
   });
