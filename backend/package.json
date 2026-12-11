@@ -12,6 +12,7 @@
     "start": "node dist/server.js",
     "seed": "tsx src/utils/seedAdmin.ts",
     "seed:materials": "tsx src/scripts/seedLearningMaterials.ts",
+    "seed:career": "tsx src/scripts/seedCareerResources.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

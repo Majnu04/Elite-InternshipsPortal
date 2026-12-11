@@ -192,6 +192,11 @@ router.patch('/mentors/:id', authorizeRoles(...ADMIN_ROLES), mentorCtrl.updateMe
 router.get('/mentor/dashboard', authorizeRoles('MENTOR'), mentorCtrl.getMentorDashboard);
 
 router.get('/career', mentorCtrl.listCareerResources);
+router.post(
+  '/career/provision-starter-library',
+  authorizeRoles(...ADMIN_ROLES),
+  mentorCtrl.provisionCareerResources
+);
 router.post('/career', authorizeRoles(...STAFF_ROLES), mentorCtrl.createCareerResource);
 router.patch('/career/:id', authorizeRoles(...STAFF_ROLES), mentorCtrl.updateCareerResource);
 

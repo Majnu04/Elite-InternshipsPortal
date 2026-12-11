@@ -97,6 +97,7 @@ All endpoints are mounted under `/api` (except `GET /health`). Protected endpoin
 ### Mentors & Career Guidance
 - `GET /api/mentors`, `POST /api/mentors`, `PATCH /api/mentors/:id`, `GET /api/mentor/dashboard`
 - `GET /api/career`, `POST /api/career`, `PATCH /api/career/:id`
+- `POST /api/career/provision-starter-library` — Publish or refresh the professional career-development library (`ADMIN`).
 
 ### Certificates & Public Verification
 - `GET /api/certificates/verify/:id` — **Public** verification endpoint (never exposes email/phone).
@@ -146,7 +147,8 @@ All endpoints are mounted under `/api` (except `GET /health`). Protected endpoin
 3. Set Heroku Config Vars (`NODE_ENV`, `MONGODB_URI`, `MONGODB_DB_NAME`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `FRONTEND_URL`, `APP_BASE_URL`).
 4. Run initial Super Admin seed once: `heroku run npm run seed`.
 5. Provision the official learning library once with `heroku run npm run seed:materials`, or use **Admin → Learning Materials → Add Starter Materials** in the deployed portal.
-6. Verify `GET https://<heroku-app>.herokuapp.com/health` returns `200 OK` with `"database": "connected"`.
+6. Provision the career-development library with `heroku run npm run seed:career`, or use **Career Guidance → Add Starter Resources** in the deployed portal.
+7. Verify `GET https://<heroku-app>.herokuapp.com/health` returns `200 OK` with `"database": "connected"`.
 
 ### Vercel Deployment
 1. Import the repository into Vercel. The root `vercel.json` defines the `frontend` and `backend` services plus the `/api/*` rewrite.

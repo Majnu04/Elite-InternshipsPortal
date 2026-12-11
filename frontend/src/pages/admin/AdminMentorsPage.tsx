@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ExternalLink, GraduationCap, Plus, UserCheck } from 'lucide-react';
+import { ExternalLink, GraduationCap, Plus, Sparkles, UserCheck } from 'lucide-react';
 import { apiRequest } from '../../services/api';
 import { EmptyState, LoadingState, PageHeader } from '../../components/ui/StateBlocks';
 import { Badge } from '../../components/ui/Badge';
@@ -215,9 +215,11 @@ const CAREER_CATEGORIES = [
 export const CareerGuidancePage: React.FC = () => {
   const { user } = useAuth();
   const canPublish = user?.role !== 'STUDENT';
+  const canProvision = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
   const queryClient = useQueryClient();
   const [category, setCategory] = useState('');
   const [open, setOpen] = useState(false);
+  const [notice, setNotice] = useState<{ message: string; tone: 'success' | 'error' } | null>(null);
   const [form, setForm] = useState({
     title: '',
     category: 'Resume Preparation',
@@ -255,20 +257,66 @@ export const CareerGuidancePage: React.FC = () => {
     },
   });
 
+  const seedCareerMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{ data: { resourcesSeeded: number } }>('/career/provision-starter-library', {
+        method: 'POST',
+      }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['career-resources'] });
+      setNotice({
+        message: `${res.data?.resourcesSeeded ?? 0} professional career resources are now published.`,
+        tone: 'success',
+      });
+    },
+    onError: (e) =>
+      setNotice({
+        message: e instanceof Error ? e.message : 'Could not provision career resources',
+        tone: 'error',
+      }),
+  });
+
   return (
     <div>
       <PageHeader
         title="Career Development & Guidance"
         subtitle="Structured career preparation resources, interview guides, roadmaps, and mentorship announcements."
         actions={
-          canPublish && (
-            <button type="button" onClick={() => setOpen(true)} className="btn-primary">
-              <Plus className="h-4 w-4" />
-              Publish Resource
-            </button>
-          )
+          <div className="flex flex-wrap gap-2">
+            {canProvision && (
+              <button
+                type="button"
+                onClick={() => seedCareerMutation.mutate()}
+                disabled={seedCareerMutation.isPending}
+                className="btn-secondary"
+              >
+                <Sparkles className="h-4 w-4" />
+                {seedCareerMutation.isPending
+                  ? 'Adding Resources...'
+                  : 'Add Starter Resources'}
+              </button>
+            )}
+            {canPublish && (
+              <button type="button" onClick={() => setOpen(true)} className="btn-primary">
+                <Plus className="h-4 w-4" />
+                Publish Resource
+              </button>
+            )}
+          </div>
         }
       />
+
+      {notice && (
+        <div
+          className={`mb-4 rounded-xl border px-4 py-3 text-sm ${
+            notice.tone === 'success'
+              ? 'border-[#22C55E]/35 bg-[#22C55E]/10 text-[#4ADE80]'
+              : 'border-[#EF4444]/40 bg-[#EF4444]/10 text-[#FCA5A5]'
+          }`}
+        >
+          {notice.message}
+        </div>
+      )}
 
       <div className="eds-card mb-6 flex flex-nowrap gap-2 overflow-x-auto p-3 sm:flex-wrap">
         <button

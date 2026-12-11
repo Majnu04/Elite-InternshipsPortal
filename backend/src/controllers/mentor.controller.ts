@@ -8,6 +8,7 @@ import { Evaluation } from '../models/Evaluation';
 import { CareerResource } from '../models/CareerResource';
 import { recordAuditLog } from '../services/audit.service';
 import { createBulkNotifications } from '../services/notification.service';
+import { runSeedCareerResources } from '../scripts/seedCareerResources';
 import { AppError, asyncHandler, ensureValidObjectId } from '../utils/errors';
 
 export const listMentors = asyncHandler(async (_req: Request, res: Response) => {
@@ -157,6 +158,22 @@ export const listCareerResources = asyncHandler(async (req: Request, res: Respon
     .sort({ createdAt: -1 });
 
   res.json({ success: true, data: resources });
+});
+
+export const provisionCareerResources = asyncHandler(async (req: Request, res: Response) => {
+  const result = await runSeedCareerResources(req.user!._id);
+
+  await recordAuditLog({
+    req,
+    action: 'CAREER_RESOURCES_PROVISIONED',
+    resourceType: 'CareerResource',
+    details: {
+      resourcesSeeded: result.resourcesSeeded,
+      categories: [...new Set(result.resources.map((resource) => resource.category))],
+    },
+  });
+
+  res.json({ success: true, data: result });
 });
 
 export const createCareerResource = asyncHandler(async (req: Request, res: Response) => {
