@@ -152,6 +152,9 @@ export async function sendPortalEmail(input: SendPortalEmailInput): Promise<Send
       host: env.smtpHost.trim(),
       port: env.smtpPort || 465,
       secure: (env.smtpPort || 465) === 465,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
       auth: {
         user: env.smtpUser.trim(),
         pass: env.smtpPass.trim(),

@@ -423,6 +423,24 @@ export const listInterns = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
+function generateSecureInitialPassword(length = 12): string {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#$%&*';
+  const all = upper + lower + digits + symbols;
+  const pick = (pool: string) => pool[crypto.randomInt(0, pool.length)];
+  const chars = [pick(upper), pick(lower), pick(digits), pick(symbols)];
+  while (chars.length < length) {
+    chars.push(pick(all));
+  }
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = crypto.randomInt(0, i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
 export const createIntern = asyncHandler(async (req: Request, res: Response) => {
   const body = req.body;
   const existingUser = await User.findOne({ email: body.email });
@@ -430,7 +448,12 @@ export const createIntern = asyncHandler(async (req: Request, res: Response) => 
     throw new AppError(409, 'A user account with this email already exists', 'EMAIL_EXISTS');
   }
 
-  const passwordHash = await bcrypt.hash(body.password, 12);
+  const shouldAutoGen = Boolean(body.autoGeneratePassword) || !String(body.password || '').trim();
+  const initialPassword = shouldAutoGen
+    ? generateSecureInitialPassword(12)
+    : String(body.password).trim();
+
+  const passwordHash = await bcrypt.hash(initialPassword, 12);
   const internCode = await generateUniqueInternCode();
 
   const user = await User.create({
@@ -465,7 +488,7 @@ export const createIntern = asyncHandler(async (req: Request, res: Response) => 
       notes: body.notes,
     });
 
-    await autoAssignMatchingCoursesForIntern(intern, req.user!._id);
+    const assignedCoursesCount = await autoAssignMatchingCoursesForIntern(intern, req.user!._id);
 
     await createNotification({
       userId: user._id,
@@ -480,7 +503,12 @@ export const createIntern = asyncHandler(async (req: Request, res: Response) => 
       action: 'INTERN_CREATED',
       resourceType: 'Intern',
       resourceId: intern._id,
-      details: { internCode, email: user.email, role: body.internshipRole },
+      details: {
+        internCode,
+        email: user.email,
+        role: body.internshipRole,
+        assignedCoursesCount,
+      },
     });
 
     const populated = await Intern.findById(intern._id)
@@ -489,31 +517,48 @@ export const createIntern = asyncHandler(async (req: Request, res: Response) => 
       .populate('batchId', 'name code')
       .populate({ path: 'mentorId', populate: { path: 'userId', select: 'name email' } });
 
+    const shouldSendEmail = body.sendWelcomeEmail !== false;
     const portalUrl = `${getPortalBaseUrl()}/login`;
-    const mailResult = await sendPortalEmail({
-      to: user.email,
-      subject: `Welcome to Elite Digital Solutions Intern Portal (${internCode})`,
-      recipientName: user.name,
-      badge: 'Internship Onboarding',
-      heading: 'Your Elite Intern Portal Account Is Ready',
-      paragraphs: [
-        `Your internship account with Elite Digital Solutions has been provisioned. Use the credentials below to access the portal, review courses, submit assignments, and download official internship documents.`,
-        'You will be prompted to update your password on first login for security.',
-      ],
-      details: [
-        { label: 'Intern ID', value: internCode },
-        { label: 'Role', value: body.internshipRole },
-        { label: 'Technology Domain', value: body.technologyDomain },
-        { label: 'Login Email', value: user.email },
-        { label: 'Initial Password', value: body.password },
-      ],
-      ctaLabel: 'Sign In to Intern Portal',
-      ctaUrl: portalUrl,
-    });
+    const formatDisplayDate = (value: string) =>
+      new Date(value).toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+
+    const mailResult = shouldSendEmail
+      ? await sendPortalEmail({
+          to: user.email,
+          subject: `Welcome to Elite Digital Solutions – Intern Portal Credentials (${internCode})`,
+          recipientName: user.name,
+          badge: 'Internship Onboarding & Welcome Note',
+          heading: 'Welcome to Elite Digital Solutions!',
+          paragraphs: [
+            `Congratulations on joining Elite Digital Solutions as a ${body.internshipRole} (${body.technologyDomain}). We are delighted to welcome you to our internship program.`,
+            `Your personal Elite Intern Portal account is now active. Use the login credentials below to access your assigned learning track (${body.durationLabel}), practical tasks, mentor feedback, and official internship documents.`,
+            'For security, please change your temporary initial password when prompted after your first sign-in.',
+          ],
+          details: [
+            { label: 'Intern ID', value: internCode },
+            { label: 'Role', value: body.internshipRole },
+            { label: 'Technology Domain', value: body.technologyDomain },
+            {
+              label: 'Internship Period',
+              value: `${body.durationLabel} (${formatDisplayDate(body.startDate)} – ${formatDisplayDate(body.endDate)})`,
+            },
+            { label: 'Login Email', value: user.email },
+            { label: 'Temporary Password', value: initialPassword },
+          ],
+          ctaLabel: 'Sign In to Elite Intern Portal',
+          ctaUrl: portalUrl,
+        })
+      : { emailSent: false, smtpConfigured: isEmailConfigured() };
 
     res.status(201).json({
       success: true,
       data: populated,
+      ...(shouldAutoGen ? { generatedPassword: initialPassword } : {}),
+      assignedCoursesCount,
       emailSent: mailResult.emailSent,
       smtpConfigured: mailResult.smtpConfigured,
       ...(mailResult.error && mailResult.smtpConfigured ? { emailError: mailResult.error } : {}),

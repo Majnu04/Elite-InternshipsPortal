@@ -1,10 +1,13 @@
 import { z } from 'zod';
 
-export const createInternSchema = z.object({
-  name: z.string().min(2).max(120).trim(),
-  email: z.string().email().trim().toLowerCase(),
-  password: z.string().min(8).max(100),
-  phone: z.string().max(30).trim().optional().default(''),
+export const createInternSchema = z
+  .object({
+    name: z.string().min(2).max(120).trim(),
+    email: z.string().email().trim().toLowerCase(),
+    password: z.string().max(100).optional().default(''),
+    autoGeneratePassword: z.boolean().optional().default(false),
+    sendWelcomeEmail: z.boolean().optional().default(true),
+    phone: z.string().max(30).trim().optional().default(''),
   college: z.string().min(2).max(200).trim(),
   department: z.string().min(2).max(150).trim(),
   degree: z.string().min(2).max(120).trim(),
@@ -25,7 +28,11 @@ export const createInternSchema = z.object({
     .optional()
     .default('Selected'),
   notes: z.string().max(1000).optional(),
-});
+  })
+  .refine((data) => data.autoGeneratePassword || (data.password && data.password.length >= 8), {
+    message: 'Password must be at least 8 characters unless auto-generation is enabled',
+    path: ['password'],
+  });
 
 export const updateInternSchema = z.object({
   name: z.string().min(2).max(120).trim().optional(),
@@ -50,7 +57,11 @@ export const updateInternSchema = z.object({
     .optional(),
   isActive: z.boolean().optional(),
   notes: z.string().max(1000).optional(),
-});
+  })
+  .refine((data) => data.autoGeneratePassword || (data.password && data.password.length >= 8), {
+    message: 'Password must be at least 8 characters unless auto-generation is enabled',
+    path: ['password'],
+  });
 
 export const createProgramSchema = z.object({
   title: z.string().min(2).max(160).trim(),

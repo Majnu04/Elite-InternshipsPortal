@@ -1,7 +1,18 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Eye, Search, UserPlus } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Eye,
+  EyeOff,
+  Mail,
+  RefreshCw,
+  Search,
+  UserPlus,
+} from 'lucide-react';
 import { apiRequest } from '../../services/api';
 import { InternProfile, PaginationMeta } from '../../types';
 import {
@@ -22,6 +33,47 @@ interface InternsRes {
   };
 }
 
+interface CreatedInternReceipt {
+  internId: string;
+  internCode: string;
+  name: string;
+  email: string;
+  password: string;
+  role: string;
+  domain: string;
+  assignedCoursesCount: number;
+  emailSent: boolean;
+  smtpConfigured: boolean;
+  emailError?: string;
+}
+
+function generateStrongPassword(length = 12): string {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#$%&*';
+  const all = upper + lower + digits + symbols;
+  const randomIdx = (max: number) => {
+    const buf = new Uint32Array(1);
+    window.crypto.getRandomValues(buf);
+    return buf[0] % max;
+  };
+  const chars = [
+    upper[randomIdx(upper.length)],
+    lower[randomIdx(lower.length)],
+    digits[randomIdx(digits.length)],
+    symbols[randomIdx(symbols.length)],
+  ];
+  while (chars.length < length) {
+    chars.push(all[randomIdx(all.length)]);
+  }
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = randomIdx(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
 export const AdminInternsPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -30,11 +82,16 @@ export const AdminInternsPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(true);
+  const [receipt, setReceipt] = useState<CreatedInternReceipt | null>(null);
+  const [copiedCreds, setCopiedCreds] = useState(false);
 
   const [form, setForm] = useState({
     name: '',
     email: '',
-    password: '',
+    password: generateStrongPassword(),
+    autoGeneratePassword: true,
+    sendWelcomeEmail: true,
     phone: '',
     college: '',
     department: '',
@@ -81,7 +138,14 @@ export const AdminInternsPage: React.FC = () => {
 
   const createMutation = useMutation({
     mutationFn: (payload: typeof form) =>
-      apiRequest('/admin/interns', {
+      apiRequest<{
+        data: InternProfile;
+        generatedPassword?: string;
+        assignedCoursesCount?: number;
+        emailSent: boolean;
+        smtpConfigured: boolean;
+        emailError?: string;
+      }>('/admin/interns', {
         method: 'POST',
         body: JSON.stringify({
           ...payload,
@@ -90,15 +154,32 @@ export const AdminInternsPage: React.FC = () => {
           mentorId: payload.mentorId || undefined,
         }),
       }),
-    onSuccess: () => {
+    onSuccess: (res, variables) => {
       queryClient.invalidateQueries({ queryKey: ['admin-interns'] });
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['courses'] });
       setCreateOpen(false);
       setFormError(null);
+      setCopiedCreds(false);
+      setReceipt({
+        internId: res.data._id,
+        internCode: res.data.internCode,
+        name: res.data.userId?.name || variables.name,
+        email: res.data.userId?.email || variables.email,
+        password: res.generatedPassword || variables.password,
+        role: res.data.internshipRole || variables.internshipRole,
+        domain: res.data.technologyDomain || variables.technologyDomain,
+        assignedCoursesCount: res.assignedCoursesCount ?? 0,
+        emailSent: Boolean(res.emailSent),
+        smtpConfigured: Boolean(res.smtpConfigured),
+        emailError: res.emailError,
+      });
       setForm({
         name: '',
         email: '',
-        password: '',
+        password: generateStrongPassword(),
+        autoGeneratePassword: true,
+        sendWelcomeEmail: true,
         phone: '',
         college: '',
         department: '',
@@ -121,6 +202,16 @@ export const AdminInternsPage: React.FC = () => {
     },
   });
 
+  const handleOpenCreate = () => {
+    setFormError(null);
+    setShowPassword(true);
+    setForm((prev) => ({
+      ...prev,
+      password: prev.autoGeneratePassword ? generateStrongPassword() : prev.password,
+    }));
+    setCreateOpen(true);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -133,7 +224,7 @@ export const AdminInternsPage: React.FC = () => {
         title="Intern Management"
         subtitle="Provision intern accounts, manage internship lifecycles, and inspect student progress."
         actions={
-          <button type="button" onClick={() => setCreateOpen(true)} className="btn-primary">
+          <button type="button" onClick={handleOpenCreate} className="btn-primary">
             <UserPlus className="h-4 w-4" />
             Add Intern
           </button>
@@ -383,16 +474,68 @@ export const AdminInternsPage: React.FC = () => {
               onChange={(e) => setForm({ ...form, email: e.target.value })}
             />
           </div>
-          <div>
-            <label className="eds-label">Initial Password (min 8 chars)</label>
-            <input
-              type="password"
-              required
-              minLength={8}
-              className="eds-input"
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-            />
+          <div className="sm:col-span-2">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label className="eds-label mb-0">Initial Password (min 8 chars)</label>
+              <label className="flex items-center gap-2 text-xs text-[#8BB5FF]">
+                <input
+                  type="checkbox"
+                  checked={form.autoGeneratePassword}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setForm((prev) => ({
+                      ...prev,
+                      autoGeneratePassword: checked,
+                      password: checked ? generateStrongPassword() : '',
+                    }));
+                    setShowPassword(checked);
+                  }}
+                />
+                Auto-generate password
+              </label>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <div className="relative min-w-[200px] flex-1">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required={!form.autoGeneratePassword}
+                  minLength={8}
+                  placeholder="Enter or auto-generate password"
+                  className="eds-input pr-10 font-mono text-sm"
+                  value={form.password}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      password: e.target.value,
+                      autoGeneratePassword: false,
+                    })
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-2.5 text-[#9CA3AF] hover:text-white"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setForm((prev) => ({
+                    ...prev,
+                    password: generateStrongPassword(),
+                    autoGeneratePassword: true,
+                  }));
+                  setShowPassword(true);
+                }}
+                className="btn-secondary px-3 text-xs"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Generate Password
+              </button>
+            </div>
           </div>
           <div>
             <label className="eds-label">Phone</label>
@@ -566,15 +709,122 @@ export const AdminInternsPage: React.FC = () => {
             </select>
           </div>
 
+          <div className="sm:col-span-2">
+            <label className="flex items-center gap-2.5 rounded-xl border border-[#1E293B] bg-[#020617] p-3 text-xs text-[#E5E7EB]">
+              <input
+                type="checkbox"
+                checked={form.sendWelcomeEmail}
+                onChange={(e) => setForm({ ...form, sendWelcomeEmail: e.target.checked })}
+              />
+              <Mail className="h-4 w-4 shrink-0 text-[#8BB5FF]" />
+              <span>
+                Send official welcome note &amp; login credentials email to the student immediately upon creation
+              </span>
+            </label>
+          </div>
+
           <div className="mt-2 flex justify-end gap-3 sm:col-span-2">
             <button type="button" onClick={() => setCreateOpen(false)} className="btn-secondary">
               Cancel
             </button>
             <button type="submit" disabled={createMutation.isPending} className="btn-primary">
-              {createMutation.isPending ? 'Creating...' : 'Create Intern Account'}
+              {createMutation.isPending ? 'Creating & Sending...' : 'Create Intern & Send Credentials'}
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* Provisioned Credentials & Welcome Email Receipt Modal */}
+      <Modal
+        open={Boolean(receipt)}
+        onClose={() => setReceipt(null)}
+        title="Intern Account Provisioned"
+        subtitle="Account details, auto-enrolled track, and welcome email delivery status."
+      >
+        {receipt && (
+          <div className="space-y-4">
+            <div
+              className={`rounded-xl border p-3.5 text-xs ${
+                receipt.emailSent
+                  ? 'border-[#22C55E]/40 bg-[#22C55E]/10 text-[#4ADE80]'
+                  : 'border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#FBBF24]'
+              }`}
+            >
+              {receipt.emailSent ? (
+                <div className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>
+                    Welcome email with login credentials was sent successfully to{' '}
+                    <strong>{receipt.email}</strong>.
+                  </span>
+                </div>
+              ) : receipt.smtpConfigured ? (
+                <span>
+                  Account created, but email delivery failed ({receipt.emailError || 'SMTP error'}). Share credentials manually below.
+                </span>
+              ) : (
+                <span>
+                  Account created. SMTP email is not configured on this environment — share the credentials below with the student.
+                </span>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-[#1E293B] bg-[#020617] p-4 text-xs">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div>
+                  <span className="text-[#9CA3AF]">Intern Name</span>
+                  <p className="font-semibold text-white">{receipt.name}</p>
+                </div>
+                <div>
+                  <span className="text-[#9CA3AF]">Intern Code</span>
+                  <p className="font-mono font-semibold text-[#8BB5FF]">{receipt.internCode}</p>
+                </div>
+                <div>
+                  <span className="text-[#9CA3AF]">Login Email</span>
+                  <p className="font-mono text-white">{receipt.email}</p>
+                </div>
+                <div>
+                  <span className="text-[#9CA3AF]">Initial Password</span>
+                  <p className="font-mono font-semibold text-[#4ADE80]">{receipt.password}</p>
+                </div>
+                <div>
+                  <span className="text-[#9CA3AF]">Track / Role</span>
+                  <p className="text-[#E5E7EB]">
+                    {receipt.role} ({receipt.domain})
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[#9CA3AF]">Assigned Courses</span>
+                  <p className="text-[#E5E7EB]">{receipt.assignedCoursesCount} course(s) auto-enrolled</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(
+                    `Elite Digital Solutions - Intern Portal Credentials\nIntern ID: ${receipt.internCode}\nPortal URL: ${window.location.origin}/login\nEmail: ${receipt.email}\nTemporary Password: ${receipt.password}`
+                  );
+                  setCopiedCreds(true);
+                }}
+                className="btn-secondary text-xs"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                {copiedCreds ? 'Copied Credentials!' : 'Copy Credentials'}
+              </button>
+              <div className="flex gap-2">
+                <Link to={`/admin/interns/${receipt.internId}`} className="btn-secondary text-xs">
+                  View Intern Profile
+                </Link>
+                <button type="button" onClick={() => setReceipt(null)} className="btn-primary text-xs">
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );
