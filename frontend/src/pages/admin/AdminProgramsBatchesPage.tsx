@@ -6,6 +6,7 @@ import { EmptyState, LoadingState, PageHeader } from '../../components/ui/StateB
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { formatDate, getStatusVariant } from '../../utils/format';
+import { ALL_COURSE_CATEGORIES } from '../../constants/domains';
 
 export const AdminProgramsPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -15,7 +16,7 @@ export const AdminProgramsPage: React.FC = () => {
     title: '',
     code: '',
     description: '',
-    technologyDomain: 'Full Stack Development',
+    technologyDomain: 'Full Stack Web Development',
     durationWeeks: 12,
     durationLabel: '12 Weeks',
     mode: 'Remote',
@@ -137,12 +138,18 @@ export const AdminProgramsPage: React.FC = () => {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label className="eds-label">Domain</label>
-              <input
+              <select
                 required
                 className="eds-input"
                 value={form.technologyDomain}
                 onChange={(e) => setForm({ ...form, technologyDomain: e.target.value })}
-              />
+              >
+                {ALL_COURSE_CATEGORIES.map((dom) => (
+                  <option key={dom} value={dom}>
+                    {dom}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="eds-label">Duration Label</label>
@@ -188,7 +195,7 @@ export const AdminBatchesPage: React.FC = () => {
     name: '',
     code: '',
     programId: '',
-    technologyDomain: 'Full Stack Development',
+    technologyDomain: 'Full Stack Web Development',
     startDate: '',
     endDate: '',
     maxCapacity: 50,
@@ -359,12 +366,18 @@ export const AdminBatchesPage: React.FC = () => {
             </div>
             <div>
               <label className="eds-label">Technology Domain</label>
-              <input
+              <select
                 required
                 className="eds-input"
                 value={form.technologyDomain}
                 onChange={(e) => setForm({ ...form, technologyDomain: e.target.value })}
-              />
+              >
+                {ALL_COURSE_CATEGORIES.map((dom) => (
+                  <option key={dom} value={dom}>
+                    {dom}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

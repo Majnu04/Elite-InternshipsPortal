@@ -23,7 +23,10 @@ function normalizeToken(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-export function doesCourseMatchDomain(course: Pick<ICourse, 'category' | 'targetDomains' | 'title'>, domainOrRole: string): boolean {
+export function doesCourseMatchDomain(
+  course: Pick<ICourse, 'category' | 'targetDomains' | 'title'>,
+  domainOrRole: string
+): boolean {
   const target = normalizeToken(domainOrRole);
   if (!target) return false;
 
@@ -34,11 +37,29 @@ export function doesCourseMatchDomain(course: Pick<ICourse, 'category' | 'target
   return candidates.some((cand) => {
     if (cand === target) return true;
     if (cand.includes(target) || target.includes(cand)) return true;
-    // Domain keyword matching for common aliases (e.g., "Full Stack" vs "Full Stack Development")
-    if (cand.includes('full stack') && target.includes('full stack')) return true;
-    if (cand.includes('data eng') && target.includes('data')) return true;
-    if (cand.includes('cloud') && target.includes('cloud')) return true;
-    return false;
+
+    const aliasGroups: RegExp[][] = [
+      [/\bfull stack\b/],
+      [/\bfrontend\b|\bfront end\b/],
+      [/\bbackend\b|\bback end\b/],
+      [/\bpython\b/],
+      [/\bjava\b/],
+      [/\bartificial intelligence\b|\bai\b/],
+      [/\bmachine learning\b|\bml\b/],
+      [/\bdata science\b|\bdata analytics\b/],
+      [/\bdata engineering\b|\bdata engineer\b|\betl\b/],
+      [/\bazure\b|\bcloud computing\b/],
+      [/\bcloud engineering\b|\bcloud engineer\b/],
+      [/\bdevops\b|\bci cd\b/],
+      [/\bdatabase\b|\bdatabases\b|\bsql\b/],
+      [/\bsoftware testing\b|\bqa\b|\btest automation\b/],
+      [/\bui ux\b|\buiux\b|\bproduct design\b/],
+      [/\bcybersecurity\b|\bcyber security\b|\binfosec\b/],
+    ];
+
+    return aliasGroups.some(
+      (patterns) => patterns.some((re) => re.test(cand)) && patterns.some((re) => re.test(target))
+    );
   });
 }
 

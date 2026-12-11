@@ -10,53 +10,18 @@ import { User } from '../models/User';
 import { Intern } from '../models/Intern';
 import { InternshipProgram } from '../models/InternshipProgram';
 import { autoAssignMatchingCoursesForIntern } from '../services/courseAssignment.service';
-
-interface LessonSeed {
-  title: string;
-  summary: string;
-  durationMinutes: number;
-  content: string;
-  resources: { label: string; url: string; type: 'Link' | 'Document' | 'Video' }[];
-  quiz: {
-    title: string;
-    passingScore: number;
-    questions: IQuizQuestion[];
-  };
-}
-
-interface ModuleSeed {
-  title: string;
-  weekLabel: string;
-  description: string;
-  outcomes: string[];
-  lessons: LessonSeed[];
-}
-
-interface CourseSeed {
-  code: string;
-  title: string;
-  category: string;
-  level: 'Beginner' | 'Intermediate' | 'Advanced';
-  estimatedHours: number;
-  durationWeeks: number;
-  internshipPeriodLabel: string;
-  targetDomains: string[];
-  description: string;
-  objectives: string[];
-  taskBlueprints: ICourseTaskBlueprint[];
-  modules: ModuleSeed[];
-}
+import { CourseSeed, OFFICIAL_DOMAIN_COURSES } from './officialDomainCourses';
 
 const COURSE_CATALOG: CourseSeed[] = [
   {
     code: 'EDS-FS-101',
     title: 'Full Stack Web Engineering Track',
-    category: 'Full Stack Development',
+    category: 'Full Stack Web Development',
     level: 'Intermediate',
     estimatedHours: 48,
     durationWeeks: 12,
     internshipPeriodLabel: '12 Weeks',
-    targetDomains: ['Full Stack Development', 'Full Stack', 'Web Development', 'React', 'Node.js'],
+    targetDomains: ['Full Stack Web Development', 'Full Stack Development', 'Full Stack', 'Web Development', 'React', 'Node.js'],
     description:
       'Step-by-step production Full Stack Engineering track covering TypeScript, React UI systems, Express REST APIs, MongoDB schema design, JWT authentication, and cloud deployment across a structured 12-week internship lifecycle.',
     objectives: [
@@ -1392,7 +1357,8 @@ export async function runSeedCourses() {
     tasks: number;
   }> = [];
 
-  for (const seed of COURSE_CATALOG) {
+  const allSeeds = [...COURSE_CATALOG, ...OFFICIAL_DOMAIN_COURSES];
+  for (const seed of allSeeds) {
     // Also ensure corresponding InternshipProgram exists cleanly
     const programCode = `${seed.code}-PROG`;
     await InternshipProgram.findOneAndUpdate(

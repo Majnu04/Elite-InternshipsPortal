@@ -21,6 +21,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { formatDate, formatDateTime, getStatusVariant } from '../../utils/format';
 import { useAuth } from '../../context/AuthContext';
+import { ALL_COURSE_CATEGORIES } from '../../constants/domains';
 
 export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
   backTo = '/admin/interns',
@@ -692,11 +693,23 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
           </div>
           <div>
             <label className="eds-label">Technology Domain</label>
-            <input
+            <select
               className="eds-input"
               value={editForm.technologyDomain || ''}
               onChange={(e) => setEditForm({ ...editForm, technologyDomain: e.target.value })}
-            />
+            >
+              {editForm.technologyDomain &&
+                !ALL_COURSE_CATEGORIES.includes(editForm.technologyDomain as any) && (
+                  <option value={editForm.technologyDomain}>
+                    {editForm.technologyDomain}
+                  </option>
+                )}
+              {ALL_COURSE_CATEGORIES.map((dom) => (
+                <option key={dom} value={dom}>
+                  {dom}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <label className="eds-label">Batch</label>

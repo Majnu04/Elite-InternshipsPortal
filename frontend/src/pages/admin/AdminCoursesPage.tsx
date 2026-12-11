@@ -26,31 +26,10 @@ import { EmptyState, LoadingState, PageHeader } from '../../components/ui/StateB
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { formatDate, getStatusVariant } from '../../utils/format';
-
-const COURSE_CATEGORIES = [
-  'Full Stack Development',
-  'Data Engineering',
-  'Cloud Engineering',
-  'Cloud Computing',
-  'DevOps',
-  'Databases',
-  'Python',
-  'Java',
-  'React',
-  'Node.js',
-  'Data Structures and Algorithms',
-  'Artificial Intelligence',
-  'Machine Learning',
-  'Microsoft Azure',
-];
-
-const INTERNSHIP_PERIOD_OPTIONS = [
-  { label: '4 Weeks (1 Month)', weeks: 4, value: '4 Weeks' },
-  { label: '8 Weeks (2 Months)', weeks: 8, value: '8 Weeks' },
-  { label: '12 Weeks (3 Months)', weeks: 12, value: '12 Weeks' },
-  { label: '16 Weeks (4 Months)', weeks: 16, value: '16 Weeks' },
-  { label: '24 Weeks (6 Months)', weeks: 24, value: '24 Weeks' },
-];
+import {
+  ALL_COURSE_CATEGORIES as COURSE_CATEGORIES,
+  INTERNSHIP_PERIOD_OPTIONS,
+} from '../../constants/domains';
 
 interface QuizQuestionDraft {
   question: string;
@@ -84,14 +63,14 @@ export const AdminCoursesPage: React.FC = () => {
   const [form, setForm] = useState({
     title: '',
     code: '',
-    category: 'Full Stack Development',
+    category: 'Full Stack Web Development',
     description: '',
     objectivesText: '',
     level: 'Intermediate',
     estimatedHours: 40,
     durationWeeks: 12,
     internshipPeriodLabel: '12 Weeks',
-    targetDomainsText: 'Full Stack Development',
+    targetDomainsText: 'Full Stack Web Development',
     autoAssignOnInternCreate: true,
     isPublished: true,
   });

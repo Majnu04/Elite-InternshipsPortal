@@ -629,6 +629,9 @@ export const updateIntern = asyncHandler(async (req: Request, res: Response) => 
     'notes',
   ] as const;
 
+  const previousDomain = intern.technologyDomain;
+  const previousDuration = intern.durationLabel;
+
   for (const field of fields) {
     if (body[field] !== undefined) {
       (intern as unknown as Record<string, unknown>)[field] = body[field];
@@ -648,6 +651,13 @@ export const updateIntern = asyncHandler(async (req: Request, res: Response) => 
   }
 
   await intern.save();
+
+  if (
+    (body.technologyDomain !== undefined && body.technologyDomain !== previousDomain) ||
+    (body.durationLabel !== undefined && body.durationLabel !== previousDuration)
+  ) {
+    await autoAssignMatchingCoursesForIntern(intern, req.user!._id);
+  }
 
   await recordAuditLog({
     req,

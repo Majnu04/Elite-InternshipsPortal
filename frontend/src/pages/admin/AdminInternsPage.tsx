@@ -13,6 +13,7 @@ import {
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { formatDate, getStatusVariant } from '../../utils/format';
+import { ALL_COURSE_CATEGORIES } from '../../constants/domains';
 
 interface InternsRes {
   data: {
@@ -40,7 +41,7 @@ export const AdminInternsPage: React.FC = () => {
     degree: 'B.Tech',
     graduationYear: new Date().getFullYear(),
     internshipRole: '',
-    technologyDomain: 'Full Stack Development',
+    technologyDomain: 'Full Stack Web Development',
     mode: 'Remote',
     startDate: '',
     endDate: '',
@@ -104,7 +105,7 @@ export const AdminInternsPage: React.FC = () => {
         degree: 'B.Tech',
         graduationYear: new Date().getFullYear(),
         internshipRole: '',
-        technologyDomain: 'Full Stack Development',
+        technologyDomain: 'Full Stack Web Development',
         mode: 'Remote',
         startDate: '',
         endDate: '',
@@ -450,12 +451,18 @@ export const AdminInternsPage: React.FC = () => {
           </div>
           <div>
             <label className="eds-label">Technology Domain</label>
-            <input
+            <select
               required
               className="eds-input"
               value={form.technologyDomain}
               onChange={(e) => setForm({ ...form, technologyDomain: e.target.value })}
-            />
+            >
+              {ALL_COURSE_CATEGORIES.map((dom) => (
+                <option key={dom} value={dom}>
+                  {dom}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <label className="eds-label">Mode</label>
