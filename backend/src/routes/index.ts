@@ -171,6 +171,11 @@ router.post(
   uploadMiddleware.single('file'),
   docCtrl.uploadDocument
 );
+router.post(
+  '/documents/provision-learning-materials',
+  authorizeRoles(...ADMIN_ROLES),
+  docCtrl.provisionLearningMaterials
+);
 router.get('/documents/:id', docCtrl.getDocumentMetadata);
 router.get('/documents/:id/download', docCtrl.downloadDocumentFile);
 router.post(

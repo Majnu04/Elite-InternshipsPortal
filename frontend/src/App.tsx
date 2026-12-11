@@ -97,6 +97,7 @@ export const App: React.FC = () => {
                           <AdminDocumentsPage
                             defaultCategory="Learning Notes"
                             title="Learning Materials"
+                            showStarterMaterials
                           />
                         }
                       />

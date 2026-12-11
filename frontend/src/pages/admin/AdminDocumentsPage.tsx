@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Eye, FolderOpen, Upload } from 'lucide-react';
+import { Download, Eye, FolderOpen, Sparkles, Upload } from 'lucide-react';
 import { apiRequest, downloadProtectedFile } from '../../services/api';
 import { EmptyState, LoadingState, PageHeader } from '../../components/ui/StateBlocks';
 import { Badge } from '../../components/ui/Badge';
@@ -16,9 +16,14 @@ const DOC_CATEGORIES = [
   'Offer Letters',
 ];
 
-export const AdminDocumentsPage: React.FC<{ defaultCategory?: string; title?: string }> = ({
+export const AdminDocumentsPage: React.FC<{
+  defaultCategory?: string;
+  title?: string;
+  showStarterMaterials?: boolean;
+}> = ({
   defaultCategory = '',
   title = 'Document Management',
+  showStarterMaterials = false,
 }) => {
   const queryClient = useQueryClient();
   const [category, setCategory] = useState(defaultCategory);
@@ -28,6 +33,7 @@ export const AdminDocumentsPage: React.FC<{ defaultCategory?: string; title?: st
   const [accessScope, setAccessScope] = useState('ALL_INTERNS');
   const [file, setFile] = useState<File | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ message: string; tone: 'success' | 'error' } | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['documents', category],
@@ -56,18 +62,63 @@ export const AdminDocumentsPage: React.FC<{ defaultCategory?: string; title?: st
     onError: (e) => setErrMsg(e instanceof Error ? e.message : 'Upload failed'),
   });
 
+  const seedMaterialsMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{ data: { materialsSeeded: number } }>(
+        '/documents/provision-learning-materials',
+        { method: 'POST' }
+      ),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
+      setNotice({
+        message: `${res.data?.materialsSeeded ?? 0} official learning materials are now available to all interns.`,
+        tone: 'success',
+      });
+    },
+    onError: (e) =>
+      setNotice({
+        message: e instanceof Error ? e.message : 'Could not provision learning materials',
+        tone: 'error',
+      }),
+  });
+
   return (
     <div>
       <PageHeader
         title={title}
         subtitle="Secure GridFS-backed document storage with strict role and ownership access controls."
         actions={
-          <button type="button" onClick={() => setUploadOpen(true)} className="btn-primary">
-            <Upload className="h-4 w-4" />
-            Upload Document
-          </button>
+          <div className="flex flex-wrap gap-2">
+            {showStarterMaterials && (
+              <button
+                type="button"
+                onClick={() => seedMaterialsMutation.mutate()}
+                disabled={seedMaterialsMutation.isPending}
+                className="btn-secondary"
+              >
+                <Sparkles className="h-4 w-4" />
+                {seedMaterialsMutation.isPending ? 'Adding Materials...' : 'Add Starter Materials'}
+              </button>
+            )}
+            <button type="button" onClick={() => setUploadOpen(true)} className="btn-primary">
+              <Upload className="h-4 w-4" />
+              Upload Document
+            </button>
+          </div>
         }
       />
+
+      {notice && (
+        <div
+          className={`mb-4 rounded-xl border px-4 py-3 text-sm ${
+            notice.tone === 'success'
+              ? 'border-[#22C55E]/35 bg-[#22C55E]/10 text-[#4ADE80]'
+              : 'border-[#EF4444]/40 bg-[#EF4444]/10 text-[#FCA5A5]'
+          }`}
+        >
+          {notice.message}
+        </div>
+      )}
 
       <div className="eds-card mb-6 flex flex-nowrap gap-2 overflow-x-auto p-3 sm:flex-wrap">
         <button

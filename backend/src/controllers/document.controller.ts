@@ -9,6 +9,7 @@ import { createBulkNotifications, createNotification } from '../services/notific
 import { getPortalBaseUrl, sendPortalEmail } from '../services/email.service';
 import { User } from '../models/User';
 import { recordAuditLog } from '../services/audit.service';
+import { runSeedLearningMaterials } from '../scripts/seedLearningMaterials';
 import { AppError, asyncHandler, ensureValidObjectId } from '../utils/errors';
 
 async function canAccessDocument(req: Request, doc: InstanceType<typeof DocumentRecord>): Promise<boolean> {
@@ -356,6 +357,22 @@ export const listDocuments = asyncHandler(async (req: Request, res: Response) =>
     .sort({ createdAt: -1 });
 
   res.json({ success: true, data: docs });
+});
+
+export const provisionLearningMaterials = asyncHandler(async (req: Request, res: Response) => {
+  const result = await runSeedLearningMaterials(req.user!._id);
+
+  await recordAuditLog({
+    req,
+    action: 'LEARNING_MATERIALS_PROVISIONED',
+    resourceType: 'Document',
+    details: {
+      materialsSeeded: result.materialsSeeded,
+      references: result.materials.map((material) => material.referenceId),
+    },
+  });
+
+  res.json({ success: true, data: result });
 });
 
 export const getDocumentMetadata = asyncHandler(async (req: Request, res: Response) => {

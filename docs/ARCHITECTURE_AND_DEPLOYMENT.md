@@ -91,6 +91,7 @@ All endpoints are mounted under `/api` (except `GET /health`). Protected endpoin
 
 ### Documents & Offer Letters
 - `GET /api/documents`, `POST /api/documents/upload`, `POST /api/documents/offer-letter`
+- `POST /api/documents/provision-learning-materials` — Provision or refresh the six official starter PDF learning materials in GridFS (`ADMIN`).
 - `GET /api/documents/:id`, `GET /api/documents/:id/download` (supports `?inline=true` for PDF preview; strictly enforces ownership & RBAC)
 
 ### Mentors & Career Guidance
@@ -144,7 +145,8 @@ All endpoints are mounted under `/api` (except `GET /health`). Protected endpoin
 2. Deploy the `backend/` directory (e.g., `git subtree push --prefix backend heroku main` or Heroku GitHub deploy with root `backend/`).
 3. Set Heroku Config Vars (`NODE_ENV`, `MONGODB_URI`, `MONGODB_DB_NAME`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `FRONTEND_URL`, `APP_BASE_URL`).
 4. Run initial Super Admin seed once: `heroku run npm run seed`.
-5. Verify `GET https://<heroku-app>.herokuapp.com/health` returns `200 OK` with `"database": "connected"`.
+5. Provision the official learning library once with `heroku run npm run seed:materials`, or use **Admin → Learning Materials → Add Starter Materials** in the deployed portal.
+6. Verify `GET https://<heroku-app>.herokuapp.com/health` returns `200 OK` with `"database": "connected"`.
 
 ### Vercel Deployment
 1. Import the repository into Vercel. The root `vercel.json` defines the `frontend` and `backend` services plus the `/api/*` rewrite.

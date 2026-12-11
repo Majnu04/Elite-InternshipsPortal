@@ -11,6 +11,7 @@
     "build": "tsc && node -e \"const fs=require('fs'); fs.cpSync('assets','dist/assets',{recursive:true});\"",
     "start": "node dist/server.js",
     "seed": "tsx src/utils/seedAdmin.ts",
+    "seed:materials": "tsx src/scripts/seedLearningMaterials.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
