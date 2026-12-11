@@ -5,7 +5,7 @@ import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
-import { env } from './config/env';
+import { DEFAULT_PORTAL_URL, env } from './config/env';
 import { connectDatabase } from './config/db';
 import apiRoutes from './routes';
 import { errorMiddleware } from './utils/errors';
@@ -27,12 +27,20 @@ export function createApp(): express.Application {
     })
   );
 
-  const allowedOrigins = new Set(
-    env.frontendUrl
+  // Domains that serve the portal. Kept here in addition to FRONTEND_URL so
+  // custom-domain and legacy Vercel deployments keep working if env vars drift.
+  const defaultPortalOrigins = [
+    DEFAULT_PORTAL_URL,
+    'https://elitecareerhub.in',
+    'https://elite-internshipsportal.vercel.app',
+  ];
+  const allowedOrigins = new Set([
+    ...defaultPortalOrigins,
+    ...env.frontendUrl
       .split(',')
       .map((o) => o.trim())
-      .filter(Boolean)
-  );
+      .filter(Boolean),
+  ]);
   if (process.env.VERCEL_URL) {
     allowedOrigins.add(`https://${process.env.VERCEL_URL}`);
   }

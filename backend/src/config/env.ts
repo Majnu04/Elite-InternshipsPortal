@@ -3,6 +3,8 @@ import path from 'path';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 
+export const DEFAULT_PORTAL_URL = 'https://www.elitecareerhub.in';
+
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: parseInt(process.env.PORT || '5000', 10),
@@ -23,19 +25,23 @@ export const env = {
   jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
   frontendUrl:
     process.env.FRONTEND_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    (process.env.VERCEL_ENV === 'production'
+      ? DEFAULT_PORTAL_URL
       : process.env.VERCEL_URL
       ? `https://${process.env.VERCEL_URL}`
+      : process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
       : process.env.NODE_ENV === 'production'
-      ? ''
+      ? DEFAULT_PORTAL_URL
       : 'http://localhost:5173'),
   appBaseUrl:
     process.env.APP_BASE_URL ||
-    (process.env.VERCEL_URL
+    (process.env.VERCEL_ENV === 'production'
+      ? DEFAULT_PORTAL_URL
+      : process.env.VERCEL_URL
       ? `https://${process.env.VERCEL_URL}`
       : process.env.NODE_ENV === 'production'
-      ? ''
+      ? DEFAULT_PORTAL_URL
       : 'http://localhost:5000'),
   adminEmail: process.env.ADMIN_EMAIL || 'admin@elitedigitalsolutions.co.in',
   adminInitialPassword: process.env.ADMIN_INITIAL_PASSWORD || '',

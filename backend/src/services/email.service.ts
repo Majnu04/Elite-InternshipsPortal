@@ -41,7 +41,7 @@ export function isEmailConfigured(): boolean {
 }
 
 export function getPortalBaseUrl(): string {
-  const raw = env.frontendUrl || 'https://elite-internshipsportal.vercel.app';
+  const raw = env.frontendUrl || 'https://www.elitecareerhub.in';
   return raw.split(',')[0].trim().replace(/\/+$/, '');
 }
 

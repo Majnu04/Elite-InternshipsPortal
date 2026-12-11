@@ -41,7 +41,7 @@ const settingSchema = new Schema<ISetting>(
     },
     portalDomain: {
       type: String,
-      default: 'https://interns.elitedigitalsolutions.co.in/',
+      default: 'https://www.elitecareerhub.in/',
     },
     contactEmail: {
       type: String,

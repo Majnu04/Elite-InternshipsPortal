@@ -3,7 +3,7 @@
 ## 1. Architecture Documentation
 
 The platform follows an independently deployable two-tier architecture:
-- **Frontend (`frontend/`)**: React 18, TypeScript, Vite, Tailwind CSS, React Router v6, TanStack Query v5, React Hook Form + Zod, Recharts, and Lucide React icons. Deployed on Vercel Pro at `https://interns.elitedigitalsolutions.co.in/`.
+- **Frontend (`frontend/`)**: React 18, TypeScript, Vite, Tailwind CSS, React Router v6, TanStack Query v5, React Hook Form + Zod, Recharts, and Lucide React icons. Deployed on Vercel at `https://www.elitecareerhub.in/` (aliases: `https://elitecareerhub.in/`, `https://elite-internshipsportal.vercel.app/`).
 - **Backend (`backend/`)**: Node.js 20, Express.js, TypeScript, Mongoose 8, JWT (access + refresh tokens), bcryptjs, Zod request validation, Multer (10 MB upload cap), PDFKit + QRCode (branded Offer Letters and Certificates), Helmet, CORS, and express-rate-limit. Deployed on Heroku.
 - **Database & File Storage**: DigitalOcean Managed MongoDB (`elite_intern_portal` database) with connection pooling (`minPoolSize: 2, maxPoolSize: 20`) and MongoDB GridFS (`portalFiles` bucket) for private PDFs and assignment attachments.
 
@@ -111,7 +111,7 @@ All endpoints are mounted under `/api` (except `GET /health`). Protected endpoin
 ## 4. Environment Variable Guide
 
 ### Frontend (`frontend/.env` / Vercel)
-- `VITE_API_BASE_URL`: Production API URL (e.g., `https://api-interns.elitedigitalsolutions.co.in/api` or Heroku app URL + `/api`)
+- `VITE_API_BASE_URL`: Production API URL. With the root `vercel.json` services setup, use `/api` (same origin as `https://www.elitecareerhub.in`).
 - `VITE_APP_NAME`: `Elite Intern Portal`
 
 ### Backend (`backend/.env` / Heroku Config Vars)
@@ -121,8 +121,8 @@ All endpoints are mounted under `/api` (except `GET /health`). Protected endpoin
 - `MONGODB_DB_NAME`: `elite_intern_portal`
 - `JWT_SECRET`: 64+ char random secret (`openssl rand -hex 32`)
 - `JWT_REFRESH_SECRET`: Separate 64+ char random secret
-- `FRONTEND_URL`: `https://interns.elitedigitalsolutions.co.in`
-- `APP_BASE_URL`: Production backend URL
+- `FRONTEND_URL`: comma-separated allowed portal origins, primary first: `https://www.elitecareerhub.in,https://elitecareerhub.in,https://elite-internshipsportal.vercel.app` (the first entry is used for emailed links)
+- `APP_BASE_URL`: Production backend/portal URL (e.g. `https://www.elitecareerhub.in`)
 - `ADMIN_EMAIL` / `ADMIN_INITIAL_PASSWORD`: Used only when executing `npm run seed`
 
 ---
@@ -146,12 +146,12 @@ All endpoints are mounted under `/api` (except `GET /health`). Protected endpoin
 4. Run initial Super Admin seed once: `heroku run npm run seed`.
 5. Verify `GET https://<heroku-app>.herokuapp.com/health` returns `200 OK` with `"database": "connected"`.
 
-### Vercel Pro Frontend Deployment
-1. Import the repository in Vercel Pro and set **Root Directory** to `frontend`.
-2. Framework Preset: `Vite`, Build Command: `npm run build`, Output Directory: `dist`.
-3. Add `VITE_API_BASE_URL` pointing to the deployed Heroku API `/api` URL.
-4. Bind custom domain `interns.elitedigitalsolutions.co.in` in Vercel Domains and configure DNS `CNAME` to Vercel.
-5. `frontend/vercel.json` handles SPA client-side routing rewrites.
+### Vercel Deployment
+1. Import the repository into Vercel. The root `vercel.json` defines the `frontend` and `backend` services plus the `/api/*` rewrite.
+2. Framework Preset: `Vite`, Build Command: `npm run build`, Output Directory: `dist` (under `frontend/`).
+3. Set `VITE_API_BASE_URL=/api` so the browser calls the same origin.
+4. Bind the custom domains `www.elitecareerhub.in` (canonical) and `elitecareerhub.in` (redirects to `www`) in Vercel Domains and configure DNS to Vercel. The `elite-internshipsportal.vercel.app` deployment URL redirects to the canonical domain.
+5. SPA routing is handled by the root `vercel.json` rewrite to the frontend service.
 
 ---
 
