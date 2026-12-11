@@ -15,6 +15,7 @@ import {
   createInternSchema,
   createProgramSchema,
   offerLetterSchema,
+  sendInternEmailSchema,
   updateInternSchema,
   updateSettingsSchema,
 } from '../validators/admin.validator';
@@ -63,6 +64,12 @@ router.post(
   '/admin/interns/:id/reset-password',
   authorizeRoles(...ADMIN_ROLES),
   adminCtrl.resetInternPasswordByAdmin
+);
+router.post(
+  '/admin/interns/:id/send-email',
+  authorizeRoles(...ADMIN_ROLES),
+  validateBody(sendInternEmailSchema),
+  adminCtrl.sendEmailToIntern
 );
 router.get('/admin/users', authorizeRoles('SUPER_ADMIN'), adminCtrl.listAdminUsers);
 router.post(

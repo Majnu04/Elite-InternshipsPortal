@@ -96,6 +96,12 @@ export const acceptOfferSchema = z.object({
   }),
 });
 
+export const sendInternEmailSchema = z.object({
+  subject: z.string().min(3).max(200).trim(),
+  message: z.string().min(5).max(5000).trim(),
+  attachOfferLetter: z.boolean().optional().default(false),
+});
+
 export const updateSettingsSchema = z.object({
   companyName: z.string().min(2).max(120).optional(),
   companyWebsite: z.string().url().optional(),

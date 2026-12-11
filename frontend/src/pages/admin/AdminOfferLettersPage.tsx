@@ -42,12 +42,16 @@ export const AdminOfferLettersPage: React.FC = () => {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
-    onSuccess: () => {
+    onSuccess: (res: any) => {
       queryClient.invalidateQueries({ queryKey: ['offer-letters'] });
       setOpen(false);
       setReason('');
       setErrMsg(null);
-      setMsg('Offer letter PDF generated and saved to GridFS.');
+      setMsg(
+        res?.emailSent
+          ? 'Offer letter PDF generated, saved to GridFS, and emailed to student.'
+          : 'Offer letter PDF generated and saved to GridFS.'
+      );
     },
     onError: (e) => {
       setMsg(null);

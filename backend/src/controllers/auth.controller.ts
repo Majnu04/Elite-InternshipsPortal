@@ -6,6 +6,7 @@ import { User } from '../models/User';
 import { Intern } from '../models/Intern';
 import { Mentor } from '../models/Mentor';
 import { recordAuditLog } from '../services/audit.service';
+import { getPortalBaseUrl, isEmailConfigured, sendPortalEmail } from '../services/email.service';
 import { AppError, asyncHandler } from '../utils/errors';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt';
 
@@ -242,14 +243,34 @@ export const forgotPassword = asyncHandler(async (req: Request, res: Response) =
     resourceId: user._id,
   });
 
-  const smtpConfigured = Boolean(env.smtpHost && env.smtpUser && env.smtpPass);
+  const smtpConfigured = isEmailConfigured();
+  let emailSent = false;
+  if (smtpConfigured) {
+    const resetUrl = `${getPortalBaseUrl()}/reset-password?token=${encodeURIComponent(rawToken)}`;
+    const mailResult = await sendPortalEmail({
+      to: user.email,
+      subject: 'Password Reset Request - Elite Intern Portal',
+      recipientName: user.name,
+      badge: 'Security Notice',
+      heading: 'Reset Your Elite Intern Portal Password',
+      paragraphs: [
+        'We received a request to reset the password for your Elite Intern Portal account. Use the button below within 30 minutes to set a new password.',
+        'If you did not request a password reset, you can safely ignore this email.',
+      ],
+      ctaLabel: 'Reset Password',
+      ctaUrl: resetUrl,
+    });
+    emailSent = mailResult.emailSent;
+  }
 
   res.json({
     success: true,
-    emailSent: false,
+    emailSent,
     smtpConfigured,
-    message: smtpConfigured
-      ? 'Password reset instructions queued.'
+    message: emailSent
+      ? `Password reset instructions sent to ${user.email}.`
+      : smtpConfigured
+      ? 'Password reset token generated, but email delivery failed. Contact an administrator if needed.'
       : 'Password reset token generated. Automated email delivery is not configured on this server; an administrator can provide the reset link or reset the password.',
     ...(env.nodeEnv !== 'production' ? { resetToken: rawToken } : {}),
   });

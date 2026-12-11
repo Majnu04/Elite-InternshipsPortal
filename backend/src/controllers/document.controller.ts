@@ -6,6 +6,7 @@ import { Enrollment } from '../models/Enrollment';
 import { Setting } from '../models/Setting';
 import { generateOfferLetterPdf } from '../services/pdf.service';
 import { createBulkNotifications, createNotification } from '../services/notification.service';
+import { getPortalBaseUrl, sendPortalEmail } from '../services/email.service';
 import { User } from '../models/User';
 import { recordAuditLog } from '../services/audit.service';
 import { AppError, asyncHandler, ensureValidObjectId } from '../utils/errors';
@@ -232,7 +233,44 @@ export const generateOfferLetter = asyncHandler(async (req: Request, res: Respon
     details: { internId: String(intern._id), referenceId, version: nextVersion },
   });
 
-  res.status(201).json({ success: true, data: docRecord });
+  const mailResult = await sendPortalEmail({
+    to: studentUser.email,
+    subject:
+      nextVersion > 1
+        ? `Revised Internship Offer Letter (${referenceId}) - Elite Digital Solutions`
+        : `Internship Offer Letter (${referenceId}) - Elite Digital Solutions`,
+    recipientName: studentUser.name,
+    badge: nextVersion > 1 ? 'Revised Offer Letter' : 'Internship Offer Letter',
+    heading: `Offer Letter for ${intern.internshipRole}`,
+    paragraphs: [
+      `Congratulations! Your official internship offer letter (${referenceId}) from Elite Digital Solutions is attached to this email as a PDF.`,
+      'Please sign in to the Elite Intern Portal to review the terms and formally click Accept Offer.',
+    ],
+    details: [
+      { label: 'Reference ID', value: referenceId },
+      { label: 'Intern ID', value: intern.internCode },
+      { label: 'Role', value: intern.internshipRole },
+      { label: 'Domain', value: intern.technologyDomain },
+      { label: 'Duration & Mode', value: `${intern.durationLabel} (${intern.mode})` },
+    ],
+    ctaLabel: 'Review & Accept Offer in Portal',
+    ctaUrl: `${getPortalBaseUrl()}/student/documents`,
+    attachments: [
+      {
+        filename: fileName,
+        content: pdfBuffer,
+        contentType: 'application/pdf',
+      },
+    ],
+  });
+
+  res.status(201).json({
+    success: true,
+    data: docRecord,
+    emailSent: mailResult.emailSent,
+    smtpConfigured: mailResult.smtpConfigured,
+    ...(mailResult.error && mailResult.smtpConfigured ? { emailError: mailResult.error } : {}),
+  });
 });
 
 export const uploadDocument = asyncHandler(async (req: Request, res: Response) => {

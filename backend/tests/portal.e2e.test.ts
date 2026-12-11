@@ -278,6 +278,20 @@ describe('Elite Intern Portal - Full End-to-End Integration Suite', () => {
       .set('Authorization', `Bearer ${student1Token}`)
       .send({ confirmed: true });
     expect(dupAccept.status).toBe(400);
+
+    // Email endpoint enforces ADMIN role and reports honest SMTP_NOT_CONFIGURED when unconfigured
+    const studentEmailTry = await request(app)
+      .post(`/api/admin/interns/${intern1Id}/send-email`)
+      .set('Authorization', `Bearer ${student1Token}`)
+      .send({ subject: 'Test Subject', message: 'Test message body' });
+    expect(studentEmailTry.status).toBe(403);
+
+    const adminEmailTry = await request(app)
+      .post(`/api/admin/interns/${intern1Id}/send-email`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ subject: 'Test Subject', message: 'Test message body' });
+    expect(adminEmailTry.status).toBe(400);
+    expect(adminEmailTry.body.code).toBe('SMTP_NOT_CONFIGURED');
   });
 
   it('10, 11, 12 & 16. Course creation, assignment, lesson completion, quiz, and real progress calculations', async () => {

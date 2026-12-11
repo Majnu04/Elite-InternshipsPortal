@@ -10,6 +10,7 @@ import {
   Edit3,
   FileBadge,
   KeyRound,
+  Mail,
   ShieldCheck,
   UserCheck,
   UserX,
@@ -32,6 +33,11 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
   const [editOpen, setEditOpen] = useState(false);
   const [assignCourseOpen, setAssignCourseOpen] = useState(false);
   const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [emailSubject, setEmailSubject] = useState('');
+  const [emailMessage, setEmailMessage] = useState('');
+  const [attachOffer, setAttachOffer] = useState(false);
+  const [emailErr, setEmailErr] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [actionErr, setActionErr] = useState<string | null>(null);
 
@@ -114,16 +120,40 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
 
   const offerLetterMutation = useMutation({
     mutationFn: () =>
-      apiRequest('/documents/offer-letter', {
+      apiRequest<{ emailSent?: boolean; smtpConfigured?: boolean }>('/documents/offer-letter', {
         method: 'POST',
         body: JSON.stringify({ internId: id, authorizeSignatureStamp: true }),
       }),
-    onSuccess: () => {
+    onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['intern-detail', id] });
       setActionErr(null);
-      setActionMsg('Official company-branded Offer Letter PDF generated and issued.');
+      setActionMsg(
+        res?.emailSent
+          ? 'Official Offer Letter PDF generated, issued, and emailed to the student.'
+          : 'Official Offer Letter PDF generated and issued.'
+      );
     },
     onError: (err) => setActionErr(err instanceof Error ? err.message : 'Offer letter failed'),
+  });
+
+  const emailMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{ message?: string }>(`/admin/interns/${id}/send-email`, {
+        method: 'POST',
+        body: JSON.stringify({
+          subject: emailSubject,
+          message: emailMessage,
+          attachOfferLetter: attachOffer,
+        }),
+      }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['intern-detail', id] });
+      setEmailOpen(false);
+      setEmailErr(null);
+      setActionErr(null);
+      setActionMsg(res?.message || 'Email delivered to student.');
+    },
+    onError: (err) => setEmailErr(err instanceof Error ? err.message : 'Failed to send email'),
   });
 
   const approveCompletionMutation = useMutation({
@@ -230,6 +260,26 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
               >
                 <FileBadge className="h-3.5 w-3.5" />
                 {offerLetterMutation.isPending ? 'Generating...' : 'Generate Offer Letter'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmailErr(null);
+                  setEmailSubject(
+                    `Internship Update - ${intern.internshipRole} (${intern.internCode})`
+                  );
+                  setEmailMessage(
+                    `Hello ${intern.userId?.name || 'Intern'},\n\nPlease sign in to the Elite Intern Portal to review your internship updates, courses, and official documents.`
+                  );
+                  setAttachOffer(
+                    d.documents.some((doc: any) => doc.category === 'Offer Letters')
+                  );
+                  setEmailOpen(true);
+                }}
+                className="btn-secondary text-xs"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                Send Email
               </button>
               {!intern.completionApproved && (
                 <button
@@ -700,6 +750,97 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
             </button>
             <button type="submit" disabled={updateMutation.isPending} className="btn-primary">
               Save Changes
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Send Email Modal */}
+      <Modal
+        open={emailOpen}
+        onClose={() => setEmailOpen(false)}
+        title="Send Email to Student"
+        subtitle={`Recipient: ${intern.userId?.email || ''} • Sender: elitetechsolutions04@gmail.com`}
+      >
+        {emailErr && (
+          <div className="mb-4 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 p-3 text-xs text-[#FCA5A5]">
+            {emailErr}
+          </div>
+        )}
+        <div className="mb-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setEmailSubject(`Offer Letter & Next Steps (${intern.internCode}) - Elite Digital Solutions`);
+              setEmailMessage(
+                `Your official internship offer letter for ${intern.internshipRole} (${intern.technologyDomain}) has been issued.\n\nPlease log in to the Elite Intern Portal to review the offer details and click Accept Offer to confirm your participation.`
+              );
+              setAttachOffer(d.documents.some((doc: any) => doc.category === 'Offer Letters'));
+            }}
+            className="rounded-lg border border-[#1E293B] bg-[#020617] px-2.5 py-1 text-xs text-[#8BB5FF] hover:border-[#2563EB]"
+          >
+            Offer Letter Template
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEmailSubject(`Internship Progress & Assignment Reminder (${intern.internCode})`);
+              setEmailMessage(
+                `Please ensure your assigned course modules and pending internship tasks are completed ahead of schedule.\n\nLog in to the Elite Intern Portal to submit your deliverables and review mentor feedback.`
+              );
+              setAttachOffer(false);
+            }}
+            className="rounded-lg border border-[#1E293B] bg-[#020617] px-2.5 py-1 text-xs text-[#8BB5FF] hover:border-[#2563EB]"
+          >
+            Assignment Reminder Template
+          </button>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            emailMutation.mutate();
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="eds-label">Email Subject</label>
+            <input
+              type="text"
+              required
+              minLength={3}
+              className="eds-input"
+              value={emailSubject}
+              onChange={(e) => setEmailSubject(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="eds-label">Message</label>
+            <textarea
+              required
+              minLength={5}
+              rows={5}
+              className="eds-input"
+              value={emailMessage}
+              onChange={(e) => setEmailMessage(e.target.value)}
+            />
+          </div>
+          {d.documents.some((doc: any) => doc.category === 'Offer Letters') && (
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-[#C7CED9]">
+              <input
+                type="checkbox"
+                checked={attachOffer}
+                onChange={(e) => setAttachOffer(e.target.checked)}
+              />
+              Attach latest Offer Letter PDF
+            </label>
+          )}
+          <div className="flex justify-end gap-3">
+            <button type="button" onClick={() => setEmailOpen(false)} className="btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" disabled={emailMutation.isPending} className="btn-primary">
+              <Mail className="h-3.5 w-3.5" />
+              {emailMutation.isPending ? 'Sending Email...' : 'Send Email'}
             </button>
           </div>
         </form>

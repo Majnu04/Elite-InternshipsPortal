@@ -19,6 +19,8 @@ import { Mentor } from '../models/Mentor';
 import { computeInternMetrics } from '../services/internMetrics.service';
 import { recordAuditLog } from '../services/audit.service';
 import { createNotification } from '../services/notification.service';
+import { getPortalBaseUrl, isEmailConfigured, sendPortalEmail } from '../services/email.service';
+import { downloadBufferFromGridFS } from '../config/gridfs';
 import { AppError, asyncHandler, ensureValidObjectId } from '../utils/errors';
 
 async function generateUniqueInternCode(): Promise<string> {
@@ -484,7 +486,35 @@ export const createIntern = asyncHandler(async (req: Request, res: Response) => 
       .populate('batchId', 'name code')
       .populate({ path: 'mentorId', populate: { path: 'userId', select: 'name email' } });
 
-    res.status(201).json({ success: true, data: populated });
+    const portalUrl = `${getPortalBaseUrl()}/login`;
+    const mailResult = await sendPortalEmail({
+      to: user.email,
+      subject: `Welcome to Elite Digital Solutions Intern Portal (${internCode})`,
+      recipientName: user.name,
+      badge: 'Internship Onboarding',
+      heading: 'Your Elite Intern Portal Account Is Ready',
+      paragraphs: [
+        `Your internship account with Elite Digital Solutions has been provisioned. Use the credentials below to access the portal, review courses, submit assignments, and download official internship documents.`,
+        'You will be prompted to update your password on first login for security.',
+      ],
+      details: [
+        { label: 'Intern ID', value: internCode },
+        { label: 'Role', value: body.internshipRole },
+        { label: 'Technology Domain', value: body.technologyDomain },
+        { label: 'Login Email', value: user.email },
+        { label: 'Initial Password', value: body.password },
+      ],
+      ctaLabel: 'Sign In to Intern Portal',
+      ctaUrl: portalUrl,
+    });
+
+    res.status(201).json({
+      success: true,
+      data: populated,
+      emailSent: mailResult.emailSent,
+      smtpConfigured: mailResult.smtpConfigured,
+      ...(mailResult.error && mailResult.smtpConfigured ? { emailError: mailResult.error } : {}),
+    });
   } catch (err) {
     await User.deleteOne({ _id: user._id });
     throw err;
@@ -715,6 +745,99 @@ export const resetInternPasswordByAdmin = asyncHandler(async (req: Request, res:
     success: true,
     message: 'Temporary password set. Intern will be prompted to change password.',
     data: { temporaryPassword: tempPassword },
+  });
+});
+
+export const sendEmailToIntern = asyncHandler(async (req: Request, res: Response) => {
+  if (!isEmailConfigured()) {
+    throw new AppError(
+      400,
+      'SMTP email service is not configured. Add SMTP_HOST, SMTP_PORT, SMTP_USER (elitetechsolutions04@gmail.com), and SMTP_PASS (Gmail App Password) in environment variables.',
+      'SMTP_NOT_CONFIGURED'
+    );
+  }
+
+  const internId = ensureValidObjectId(req.params.id, 'internId');
+  const intern = await Intern.findById(internId);
+  if (!intern) throw new AppError(404, 'Intern not found', 'NOT_FOUND');
+
+  const user = await User.findById(intern.userId).select('name email isActive');
+  if (!user) throw new AppError(404, 'Associated student account not found', 'NOT_FOUND');
+
+  const { subject, message, attachOfferLetter } = req.body as {
+    subject: string;
+    message: string;
+    attachOfferLetter?: boolean;
+  };
+
+  const attachments: { filename: string; content: Buffer; contentType: string }[] = [];
+  if (attachOfferLetter) {
+    const offerDoc = await DocumentRecord.findOne({
+      ownerInternId: intern._id,
+      category: 'Offer Letters',
+    }).sort({ createdAt: -1 });
+    if (!offerDoc) {
+      throw new AppError(404, 'No offer letter PDF found to attach for this intern', 'OFFER_NOT_FOUND');
+    }
+    const pdfBuf = await downloadBufferFromGridFS(offerDoc.gridFsFileId);
+    attachments.push({
+      filename: offerDoc.fileName,
+      content: pdfBuf,
+      contentType: 'application/pdf',
+    });
+  }
+
+  const paragraphs = message
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const mailResult = await sendPortalEmail({
+    to: user.email,
+    subject,
+    recipientName: user.name,
+    badge: 'Official Communication',
+    heading: subject,
+    paragraphs: paragraphs.length > 0 ? paragraphs : [message],
+    details: [
+      { label: 'Intern ID', value: intern.internCode },
+      { label: 'Internship Role', value: intern.internshipRole },
+      { label: 'Status', value: intern.status },
+    ],
+    ctaLabel: 'Open Elite Intern Portal',
+    ctaUrl: `${getPortalBaseUrl()}/login`,
+    attachments,
+  });
+
+  if (!mailResult.emailSent) {
+    throw new AppError(
+      502,
+      mailResult.error || 'Failed to deliver email via SMTP',
+      'EMAIL_DELIVERY_FAILED'
+    );
+  }
+
+  await recordAuditLog({
+    req,
+    action: 'INTERN_EMAIL_SENT',
+    resourceType: 'Intern',
+    resourceId: intern._id,
+    details: {
+      to: user.email,
+      subject,
+      attachedOfferLetter: Boolean(attachOfferLetter),
+      messageId: mailResult.messageId,
+    },
+  });
+
+  res.json({
+    success: true,
+    message: `Email delivered to ${user.email}`,
+    data: {
+      emailSent: true,
+      to: user.email,
+      messageId: mailResult.messageId,
+    },
   });
 });
 

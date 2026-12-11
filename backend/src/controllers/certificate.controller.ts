@@ -7,6 +7,7 @@ import { Setting } from '../models/Setting';
 import { computeInternMetrics } from '../services/internMetrics.service';
 import { generateCertificatePdf } from '../services/pdf.service';
 import { createNotification } from '../services/notification.service';
+import { sendPortalEmail } from '../services/email.service';
 import { recordAuditLog } from '../services/audit.service';
 import { AppError, asyncHandler, ensureValidObjectId } from '../utils/errors';
 
@@ -151,7 +152,38 @@ export const generateCertificate = asyncHandler(async (req: Request, res: Respon
     details: { certificateId, internId: String(intern._id) },
   });
 
-  res.status(201).json({ success: true, data: certificate });
+  const mailResult = await sendPortalEmail({
+    to: studentUser.email,
+    subject: `Internship Completion Certificate (${certificateId}) - Elite Digital Solutions`,
+    recipientName: studentUser.name,
+    badge: 'Completion Certificate',
+    heading: 'Your Internship Completion Certificate Has Been Issued',
+    paragraphs: [
+      `Congratulations on completing your ${intern.technologyDomain} internship with Elite Digital Solutions!`,
+      'Your official completion certificate PDF with QR verification is attached to this email.',
+    ],
+    details: [
+      { label: 'Certificate ID', value: certificateId },
+      { label: 'Domain', value: intern.technologyDomain },
+      { label: 'Duration', value: intern.durationLabel },
+    ],
+    ctaLabel: 'Verify Certificate Online',
+    ctaUrl: verificationUrl,
+    attachments: [
+      {
+        filename: `Certificate_${certificateId}.pdf`,
+        content: pdfBuffer,
+        contentType: 'application/pdf',
+      },
+    ],
+  });
+
+  res.status(201).json({
+    success: true,
+    data: certificate,
+    emailSent: mailResult.emailSent,
+    smtpConfigured: mailResult.smtpConfigured,
+  });
 });
 
 export const listCertificates = asyncHandler(async (req: Request, res: Response) => {
