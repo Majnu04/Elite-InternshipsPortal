@@ -53,6 +53,9 @@ export interface IDocumentRecord extends Document {
     reportingTo?: string;
     workLocation?: string;
     authorizedSigned?: boolean;
+    acceptedAt?: Date;
+    acceptedByName?: string;
+    acceptedPlace?: string;
   };
   version: number;
   revisions: IDocumentRevision[];
@@ -159,6 +162,9 @@ const documentSchema = new Schema<IDocumentRecord>(
       reportingTo: String,
       workLocation: String,
       authorizedSigned: Boolean,
+      acceptedAt: Date,
+      acceptedByName: String,
+      acceptedPlace: String,
     },
     version: {
       type: Number,

@@ -31,6 +31,7 @@ export interface IIntern extends Document {
   batchId?: mongoose.Types.ObjectId;
   mentorId?: mongoose.Types.ObjectId;
   status: InternshipStatus;
+  offerAcceptedAt?: Date;
   completionApproved: boolean;
   completionApprovedBy?: mongoose.Types.ObjectId;
   completionApprovedAt?: Date;
@@ -140,6 +141,9 @@ const internSchema = new Schema<IIntern>(
       enum: ['Selected', 'Offered', 'Accepted', 'Active', 'On Hold', 'Completed', 'Withdrawn'],
       default: 'Selected',
       index: true,
+    },
+    offerAcceptedAt: {
+      type: Date,
     },
     completionApproved: {
       type: Boolean,

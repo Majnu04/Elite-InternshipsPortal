@@ -107,6 +107,9 @@ export const AdminOfferLettersPage: React.FC = () => {
                 </div>
                 <p className="mt-2 text-xs text-[#9CA3AF]">
                   Issued {formatDate(doc.offerMetadata?.issueDate || doc.createdAt)}
+                  {doc.offerMetadata?.acceptedAt
+                    ? ` • Accepted ${formatDate(doc.offerMetadata.acceptedAt)}`
+                    : ''}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
@@ -188,6 +191,11 @@ export const AdminOfferLettersPage: React.FC = () => {
                       <Badge variant={getStatusVariant(doc.issueStatus || 'Issued')}>
                         {doc.issueStatus || 'Issued'}
                       </Badge>
+                      {doc.offerMetadata?.acceptedAt && (
+                        <p className="mt-1 text-[11px] font-medium text-[#4ADE80]">
+                          Accepted {formatDate(doc.offerMetadata.acceptedAt)}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <div className="flex justify-end gap-2">

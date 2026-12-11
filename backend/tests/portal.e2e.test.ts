@@ -255,6 +255,29 @@ describe('Elite Intern Portal - Full End-to-End Integration Suite', () => {
       .get(`/api/documents/${offerDocId}/download`)
       .set('Authorization', `Bearer ${student2Token}`);
     expect(otherDl.status).toBe(403);
+
+    // Other student cannot accept student 1's offer
+    const otherAccept = await request(app)
+      .post(`/api/documents/${offerDocId}/accept-offer`)
+      .set('Authorization', `Bearer ${student2Token}`)
+      .send({ confirmed: true, place: 'Bengaluru' });
+    expect(otherAccept.status).toBe(403);
+
+    // Owner student accepts their own offer
+    const ownerAccept = await request(app)
+      .post(`/api/documents/${offerDocId}/accept-offer`)
+      .set('Authorization', `Bearer ${student1Token}`)
+      .send({ confirmed: true, place: 'Hyderabad' });
+    expect(ownerAccept.status).toBe(200);
+    expect(ownerAccept.body.data.document.offerMetadata.acceptedAt).toBeTruthy();
+    expect(ownerAccept.body.data.document.offerMetadata.acceptedPlace).toBe('Hyderabad');
+
+    // Duplicate acceptance returns 400
+    const dupAccept = await request(app)
+      .post(`/api/documents/${offerDocId}/accept-offer`)
+      .set('Authorization', `Bearer ${student1Token}`)
+      .send({ confirmed: true });
+    expect(dupAccept.status).toBe(400);
   });
 
   it('10, 11, 12 & 16. Course creation, assignment, lesson completion, quiz, and real progress calculations', async () => {

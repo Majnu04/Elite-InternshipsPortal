@@ -89,6 +89,13 @@ export const offerLetterSchema = z.object({
   reason: z.string().max(400).optional(),
 });
 
+export const acceptOfferSchema = z.object({
+  place: z.string().max(120).trim().optional().default(''),
+  confirmed: z.literal(true, {
+    errorMap: () => ({ message: 'Please confirm acceptance of the internship offer terms.' }),
+  }),
+});
+
 export const updateSettingsSchema = z.object({
   companyName: z.string().min(2).max(120).optional(),
   companyWebsite: z.string().url().optional(),

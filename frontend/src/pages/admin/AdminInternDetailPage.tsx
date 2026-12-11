@@ -542,6 +542,7 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
                   <p className="truncate font-semibold text-white">{doc.title}</p>
                   <p className="truncate text-[#9CA3AF]">
                     {doc.category} {doc.referenceId ? `• ${doc.referenceId}` : ''}
+                    {doc.offerMetadata?.acceptedAt ? ` • Accepted ${formatDate(doc.offerMetadata.acceptedAt)}` : ''}
                   </p>
                 </div>
                 <button

@@ -50,6 +50,7 @@ export interface InternProfile {
   batchId?: { _id: string; name: string; code: string; status?: string };
   mentorId?: { _id: string; designation?: string; userId?: { name: string; email: string } };
   status: InternshipStatus;
+  offerAcceptedAt?: string;
   completionApproved: boolean;
   completionApprovedAt?: string;
   notes?: string;

@@ -10,6 +10,7 @@ import { validateBody } from '../middleware/validate';
 import { uploadMiddleware } from '../middleware/upload';
 import { createAdminUserSchema } from '../validators/auth.validator';
 import {
+  acceptOfferSchema,
   createBatchSchema,
   createInternSchema,
   createProgramSchema,
@@ -157,6 +158,12 @@ router.post(
 );
 router.get('/documents/:id', docCtrl.getDocumentMetadata);
 router.get('/documents/:id/download', docCtrl.downloadDocumentFile);
+router.post(
+  '/documents/:id/accept-offer',
+  authorizeRoles('STUDENT'),
+  validateBody(acceptOfferSchema),
+  docCtrl.acceptOfferLetter
+);
 
 // Mentors & Career Guidance
 router.get('/mentors', authorizeRoles(...STAFF_ROLES), mentorCtrl.listMentors);

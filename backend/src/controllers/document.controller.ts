@@ -5,7 +5,8 @@ import { Intern } from '../models/Intern';
 import { Enrollment } from '../models/Enrollment';
 import { Setting } from '../models/Setting';
 import { generateOfferLetterPdf } from '../services/pdf.service';
-import { createNotification } from '../services/notification.service';
+import { createBulkNotifications, createNotification } from '../services/notification.service';
+import { User } from '../models/User';
 import { recordAuditLog } from '../services/audit.service';
 import { AppError, asyncHandler, ensureValidObjectId } from '../utils/errors';
 
@@ -349,4 +350,118 @@ export const downloadDocumentFile = asyncHandler(async (req: Request, res: Respo
   res.setHeader('Content-Disposition', `${disposition}; filename="${encodeURIComponent(doc.fileName)}"`);
   res.setHeader('Content-Length', buffer.length);
   res.send(buffer);
+});
+
+export const acceptOfferLetter = asyncHandler(async (req: Request, res: Response) => {
+  const intern = req.internProfile;
+  if (!intern) {
+    throw new AppError(404, 'Intern profile not found', 'NOT_FOUND');
+  }
+
+  const docId = ensureValidObjectId(req.params.id, 'documentId');
+  const doc = await DocumentRecord.findById(docId);
+  if (!doc || doc.category !== 'Offer Letters') {
+    throw new AppError(404, 'Offer letter not found', 'NOT_FOUND');
+  }
+
+  if (!doc.ownerInternId || String(doc.ownerInternId) !== String(intern._id)) {
+    throw new AppError(403, 'You are not authorized to accept this offer letter', 'FORBIDDEN');
+  }
+
+  if (doc.issueStatus === 'Revoked') {
+    throw new AppError(400, 'This offer letter has been revoked and cannot be accepted', 'OFFER_REVOKED');
+  }
+
+  if (doc.offerMetadata?.acceptedAt) {
+    throw new AppError(400, 'This offer letter has already been accepted', 'OFFER_ALREADY_ACCEPTED');
+  }
+
+  if (doc.offerMetadata?.offerValidTill) {
+    const validEnd = new Date(doc.offerMetadata.offerValidTill);
+    validEnd.setUTCHours(23, 59, 59, 999);
+    if (new Date() > validEnd) {
+      throw new AppError(
+        400,
+        'This offer letter validity period has expired. Please contact an administrator for a revised offer.',
+        'OFFER_EXPIRED'
+      );
+    }
+  }
+
+  const { place = '' } = req.body as { place?: string };
+  const acceptedAt = new Date();
+
+  doc.offerMetadata = {
+    ...(doc.offerMetadata || {
+      studentName: req.user!.name,
+      studentEmail: req.user!.email,
+      internshipRole: intern.internshipRole,
+      technologyDomain: intern.technologyDomain,
+      startDate: intern.startDate,
+      endDate: intern.endDate,
+      durationLabel: intern.durationLabel,
+      mode: intern.mode,
+      issueDate: doc.createdAt,
+    }),
+    acceptedAt,
+    acceptedByName: req.user!.name,
+    acceptedPlace: place.trim(),
+  };
+  doc.markModified('offerMetadata');
+  await doc.save();
+
+  if (intern.status === 'Selected' || intern.status === 'Offered') {
+    intern.status = 'Accepted';
+  }
+  intern.offerAcceptedAt = acceptedAt;
+  await intern.save();
+
+  const adminUsers = await User.find({
+    role: { $in: ['SUPER_ADMIN', 'ADMIN'] },
+    isActive: true,
+  }).select('_id');
+
+  await createBulkNotifications(
+    adminUsers.map((u) => u._id),
+    {
+      type: 'OFFER_LETTER',
+      title: 'Offer Letter Accepted',
+      message: `${req.user!.name} (${intern.internCode}) accepted Offer Letter ${doc.referenceId || ''}.`,
+      link: `/admin/interns/${intern._id}`,
+      metadata: {
+        internId: String(intern._id),
+        documentId: String(doc._id),
+        referenceId: doc.referenceId,
+      },
+    }
+  );
+
+  await createNotification({
+    userId: req.user!._id,
+    type: 'OFFER_LETTER',
+    title: 'Offer Acceptance Recorded',
+    message: `You have formally accepted Offer Letter ${doc.referenceId || ''} for ${intern.internshipRole}.`,
+    link: '/student/internship',
+    metadata: { documentId: String(doc._id), referenceId: doc.referenceId },
+  });
+
+  await recordAuditLog({
+    req,
+    action: 'OFFER_LETTER_ACCEPTED',
+    resourceType: 'Document',
+    resourceId: doc._id,
+    details: {
+      internId: String(intern._id),
+      referenceId: doc.referenceId,
+      acceptedPlace: place.trim(),
+    },
+  });
+
+  res.json({
+    success: true,
+    data: {
+      document: doc,
+      intern,
+    },
+  });
 });

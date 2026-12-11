@@ -60,6 +60,25 @@ export const StudentDashboardPage: React.FC = () => {
         }
       />
 
+      {intern.status === 'Offered' && (
+        <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-[#2563EB]/40 bg-[#2563EB]/10 p-5 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <FileBadge className="mt-0.5 h-5 w-5 shrink-0 text-[#8BB5FF]" />
+            <div>
+              <h2 className="font-heading text-sm font-bold text-white">
+                Internship Offer Letter Ready for Acceptance
+              </h2>
+              <p className="mt-0.5 text-xs text-[#C7CED9]">
+                Review your official Elite Digital Solutions offer letter in My Documents and confirm acceptance to proceed.
+              </p>
+            </div>
+          </div>
+          <Link to="/student/documents" className="btn-primary shrink-0 px-4 py-2 text-xs">
+            Review &amp; Accept Offer
+          </Link>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Course Progress"
