@@ -384,6 +384,20 @@ describe('Elite CareerHub - Full End-to-End Integration Suite', () => {
       .set('Authorization', `Bearer ${student2Token}`);
     expect(s2Course.status).toBe(403);
 
+    // Enrolled Student 1 & Admin can open full course detail cleanly with sanitized quizzes
+    const s1Course = await request(app)
+      .get(`/api/courses/${courseId}`)
+      .set('Authorization', `Bearer ${student1Token}`);
+    expect(s1Course.status).toBe(200);
+    expect(s1Course.body.data.modules).toHaveLength(1);
+    expect(s1Course.body.data.modules[0].lessons).toHaveLength(2);
+    expect(s1Course.body.data.modules[0].lessons[1].quiz.questions[0].correctOptionIndex).toBe(-1);
+
+    const adminCourse = await request(app)
+      .get(`/api/courses/${courseId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminCourse.status).toBe(200);
+
     // Student 1 completes Lesson 1 -> 50% progress
     const comp1 = await request(app)
       .post(`/api/courses/${courseId}/lessons/${lesson1Id}/complete`)

@@ -348,7 +348,7 @@ export const getCourseDetail = asyncHandler(async (req: Request, res: Response) 
   });
 
   const structuredModules = modules.map((m) => ({
-    ...m.toObject(),
+    ...m,
     lessons: sanitizedLessons.filter((l) => String(l.moduleId) === String(m._id)),
   }));
 
