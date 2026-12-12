@@ -18,6 +18,10 @@ export interface ICareerResource extends Document {
   externalUrl?: string;
   documentId?: mongoose.Types.ObjectId;
   targetDomain?: string;
+  actionChecklist?: string[];
+  estimatedMinutes?: number;
+  difficulty?: 'Starter' | 'Intermediate' | 'Advanced';
+  templateText?: string;
   isPublished: boolean;
   publishedBy: mongoose.Types.ObjectId;
   createdAt: Date;
@@ -68,6 +72,24 @@ const careerResourceSchema = new Schema<ICareerResource>(
     targetDomain: {
       type: String,
       trim: true,
+    },
+    actionChecklist: {
+      type: [String],
+      default: [],
+    },
+    estimatedMinutes: {
+      type: Number,
+      default: 10,
+      min: 1,
+    },
+    difficulty: {
+      type: String,
+      enum: ['Starter', 'Intermediate', 'Advanced'],
+      default: 'Starter',
+    },
+    templateText: {
+      type: String,
+      default: '',
     },
     isPublished: {
       type: Boolean,

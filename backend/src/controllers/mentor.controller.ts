@@ -6,6 +6,7 @@ import { Intern } from '../models/Intern';
 import { Submission } from '../models/Submission';
 import { Evaluation } from '../models/Evaluation';
 import { CareerResource } from '../models/CareerResource';
+import { CareerWorkspace } from '../models/CareerWorkspace';
 import { recordAuditLog } from '../services/audit.service';
 import { createBulkNotifications } from '../services/notification.service';
 import { runSeedCareerResources } from '../scripts/seedCareerResources';
@@ -187,6 +188,10 @@ export const createCareerResource = asyncHandler(async (req: Request, res: Respo
       ? ensureValidObjectId(req.body.documentId, 'documentId')
       : undefined,
     targetDomain: req.body.targetDomain,
+    actionChecklist: Array.isArray(req.body.actionChecklist) ? req.body.actionChecklist : [],
+    estimatedMinutes: Number(req.body.estimatedMinutes) || 10,
+    difficulty: req.body.difficulty || 'Starter',
+    templateText: req.body.templateText || '',
     isPublished: req.body.isPublished ?? true,
     publishedBy: req.user!._id,
   });
@@ -218,10 +223,102 @@ export const createCareerResource = asyncHandler(async (req: Request, res: Respo
 
 export const updateCareerResource = asyncHandler(async (req: Request, res: Response) => {
   const id = ensureValidObjectId(req.params.id, 'resourceId');
-  const resource = await CareerResource.findByIdAndUpdate(id, req.body, {
+  const allowed: Record<string, unknown> = {};
+  const keys = [
+    'title',
+    'category',
+    'summary',
+    'content',
+    'externalUrl',
+    'targetDomain',
+    'actionChecklist',
+    'estimatedMinutes',
+    'difficulty',
+    'templateText',
+    'isPublished',
+  ];
+  for (const key of keys) {
+    if (req.body[key] !== undefined) allowed[key] = req.body[key];
+  }
+  const resource = await CareerResource.findByIdAndUpdate(id, allowed, {
     new: true,
     runValidators: true,
   });
   if (!resource) throw new AppError(404, 'Career resource not found', 'NOT_FOUND');
   res.json({ success: true, data: resource });
+});
+
+export const deleteCareerResource = asyncHandler(async (req: Request, res: Response) => {
+  const id = ensureValidObjectId(req.params.id, 'resourceId');
+  const deleted = await CareerResource.findByIdAndDelete(id);
+  if (!deleted) throw new AppError(404, 'Career resource not found', 'NOT_FOUND');
+  res.json({ success: true, message: 'Career resource deleted' });
+});
+
+export const getCareerWorkspace = asyncHandler(async (req: Request, res: Response) => {
+  let workspace = await CareerWorkspace.findOne({ userId: req.user!._id });
+  if (!workspace) {
+    workspace = await CareerWorkspace.create({
+      userId: req.user!._id,
+      targetRole: req.internProfile?.internshipRole || '',
+      targetDomain: req.internProfile?.technologyDomain || '',
+    });
+  }
+  res.json({ success: true, data: workspace });
+});
+
+export const updateCareerWorkspace = asyncHandler(async (req: Request, res: Response) => {
+  const {
+    completedResourceIds,
+    bookmarkedResourceIds,
+    checkedActionKeys,
+    resumeChecklist,
+    practicedQuestionIds,
+    targetRole,
+    targetDomain,
+    starStories,
+  } = req.body as Record<string, unknown>;
+
+  const updatePayload: Record<string, unknown> = {};
+  if (Array.isArray(completedResourceIds)) {
+    updatePayload.completedResourceIds = completedResourceIds.map((id) =>
+      ensureValidObjectId(String(id), 'resourceId')
+    );
+  }
+  if (Array.isArray(bookmarkedResourceIds)) {
+    updatePayload.bookmarkedResourceIds = bookmarkedResourceIds.map((id) =>
+      ensureValidObjectId(String(id), 'resourceId')
+    );
+  }
+  if (Array.isArray(checkedActionKeys)) {
+    updatePayload.checkedActionKeys = checkedActionKeys.map(String).slice(0, 500);
+  }
+  if (resumeChecklist && typeof resumeChecklist === 'object' && !Array.isArray(resumeChecklist)) {
+    updatePayload.resumeChecklist = resumeChecklist;
+  }
+  if (Array.isArray(practicedQuestionIds)) {
+    updatePayload.practicedQuestionIds = practicedQuestionIds.map(String).slice(0, 300);
+  }
+  if (typeof targetRole === 'string') updatePayload.targetRole = targetRole.trim().slice(0, 120);
+  if (typeof targetDomain === 'string') updatePayload.targetDomain = targetDomain.trim().slice(0, 120);
+  if (Array.isArray(starStories)) {
+    updatePayload.starStories = starStories.slice(0, 50).map((s: any) => ({
+      id: String(s.id || `${Date.now()}`),
+      question: String(s.question || '').trim().slice(0, 300),
+      situation: String(s.situation || '').trim().slice(0, 1500),
+      task: String(s.task || '').trim().slice(0, 1500),
+      action: String(s.action || '').trim().slice(0, 2000),
+      result: String(s.result || '').trim().slice(0, 1500),
+      domainTag: String(s.domainTag || '').trim().slice(0, 120),
+      updatedAt: new Date(),
+    }));
+  }
+
+  const workspace = await CareerWorkspace.findOneAndUpdate(
+    { userId: req.user!._id },
+    { $set: updatePayload, $setOnInsert: { userId: req.user!._id } },
+    { upsert: true, new: true }
+  );
+
+  res.json({ success: true, data: workspace });
 });

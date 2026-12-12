@@ -497,4 +497,103 @@ describe('Elite CareerHub - Full End-to-End Integration Suite', () => {
     expect(dashRes.body.data.metrics.totalCourses).toBe(1);
     expect(dashRes.body.data.metrics.totalAssignments).toBe(1);
   });
+
+  it('21. Career Development toolkit: starter library, playbook CRUD, and per-user CareerWorkspace isolation', async () => {
+    const provRes = await request(app)
+      .post('/api/career/provision-starter-library')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(provRes.status).toBe(200);
+    expect(provRes.body.data.resourcesSeeded).toBeGreaterThan(0);
+
+    // Student cannot create or delete playbooks
+    const sCreate = await request(app)
+      .post('/api/career')
+      .set('Authorization', `Bearer ${student1Token}`)
+      .send({
+        title: 'Unauthorized Playbook',
+        category: 'Resume Preparation',
+        summary: 'Blocked',
+        content: 'Should fail',
+      });
+    expect(sCreate.status).toBe(403);
+
+    // Mentor publishes structured playbook with checklist & template
+    const mCreate = await request(app)
+      .post('/api/career')
+      .set('Authorization', `Bearer ${mentorToken}`)
+      .send({
+        title: 'Backend API Portfolio Checklist',
+        category: 'Job Preparation',
+        summary: 'Prepare REST API case studies for backend engineer roles.',
+        content: 'Include architecture diagrams, endpoint docs, and load-test numbers.',
+        difficulty: 'Intermediate',
+        estimatedMinutes: 12,
+        actionChecklist: ['Add OpenAPI/Swagger notes', 'Document index strategy'],
+        templateText: 'Built REST API serving 500 req/s with sub-40ms p95 latency.',
+        isPublished: true,
+      });
+    expect(mCreate.status).toBe(201);
+    const createdId = mCreate.body.data._id;
+    expect(mCreate.body.data.actionChecklist).toHaveLength(2);
+
+    // Student 1 lists playbooks and saves interactive workspace progress
+    const listRes = await request(app)
+      .get('/api/career')
+      .set('Authorization', `Bearer ${student1Token}`);
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.data.some((r: any) => r._id === createdId)).toBe(true);
+
+    const patchWs = await request(app)
+      .patch('/api/career/workspace')
+      .set('Authorization', `Bearer ${student1Token}`)
+      .send({
+        completedResourceIds: [createdId],
+        checkedActionKeys: [`${createdId}::0`],
+        resumeChecklist: { one_page: true, xyz_bullets: true },
+        practicedQuestionIds: ['hr-intro'],
+        targetRole: 'Backend Software Engineer',
+        targetDomain: 'Backend Development',
+        starStories: [
+          {
+            id: 'story-1',
+            question: 'Tell me about a tough bug you fixed.',
+            situation: 'Slow aggregation query timed out.',
+            task: 'Reduce latency below 100ms.',
+            action: 'Added compound index on tenant + createdAt.',
+            result: 'Cut p95 latency from 2.4s to 28ms.',
+            domainTag: 'Backend Development',
+          },
+        ],
+      });
+    expect(patchWs.status).toBe(200);
+    expect(patchWs.body.data.completedResourceIds).toContain(createdId);
+    expect(patchWs.body.data.starStories).toHaveLength(1);
+    expect(patchWs.body.data.targetRole).toBe('Backend Software Engineer');
+
+    // Student 2's workspace stays completely isolated
+    const s2Ws = await request(app)
+      .get('/api/career/workspace')
+      .set('Authorization', `Bearer ${student2Token}`);
+    expect(s2Ws.status).toBe(200);
+    expect(s2Ws.body.data.completedResourceIds).toHaveLength(0);
+    expect(s2Ws.body.data.starStories).toHaveLength(0);
+
+    // Student cannot delete mentor's playbook; mentor can update and delete it
+    const sDel = await request(app)
+      .delete(`/api/career/${createdId}`)
+      .set('Authorization', `Bearer ${student1Token}`);
+    expect(sDel.status).toBe(403);
+
+    const mPatch = await request(app)
+      .patch(`/api/career/${createdId}`)
+      .set('Authorization', `Bearer ${mentorToken}`)
+      .send({ isPublished: false });
+    expect(mPatch.status).toBe(200);
+    expect(mPatch.body.data.isPublished).toBe(false);
+
+    const mDel = await request(app)
+      .delete(`/api/career/${createdId}`)
+      .set('Authorization', `Bearer ${mentorToken}`);
+    expect(mDel.status).toBe(200);
+  });
 });
