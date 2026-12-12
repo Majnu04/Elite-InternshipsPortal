@@ -75,11 +75,11 @@ export const VerifyCertificatePage: React.FC = () => {
       <header className="mx-auto flex w-full max-w-4xl items-center justify-between border-b border-[#1E293B] pb-5">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-[#1E293B] bg-black">
-            <img src="/logo.png" alt="Elite Digital Solutions" className="h-10 w-10 object-contain" />
+            <img src="/logo.png" alt="Elite CareerHub by Elite Digital Solutions" className="h-10 w-10 object-contain" />
           </div>
           <div>
-            <p className="font-heading text-base font-bold text-white">Elite Digital Solutions</p>
-            <p className="text-xs text-[#8BB5FF]">Official Certificate Verification</p>
+            <p className="font-heading text-base font-bold text-white">Elite CareerHub</p>
+            <p className="text-xs text-[#8BB5FF]">By Elite Digital Solutions · Official Certificate Verification</p>
           </div>
         </div>
         <Link to="/login" className="btn-secondary text-xs">
@@ -98,7 +98,7 @@ export const VerifyCertificatePage: React.FC = () => {
                 Verify Internship Certificate
               </h1>
               <p className="text-xs text-[#9CA3AF]">
-                Validate authentic Elite Digital Solutions internship completion credentials.
+                Validate authentic internship completion credentials issued by Elite Digital Solutions through Elite CareerHub.
               </p>
             </div>
           </div>

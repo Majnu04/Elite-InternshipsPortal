@@ -238,14 +238,14 @@ export const generateOfferLetter = asyncHandler(async (req: Request, res: Respon
     to: studentUser.email,
     subject:
       nextVersion > 1
-        ? `Revised Internship Offer Letter (${referenceId}) - Elite Digital Solutions`
-        : `Internship Offer Letter (${referenceId}) - Elite Digital Solutions`,
+        ? `Revised Internship Offer Letter (${referenceId}) - Elite CareerHub`
+        : `Internship Offer Letter (${referenceId}) - Elite CareerHub`,
     recipientName: studentUser.name,
     badge: nextVersion > 1 ? 'Revised Offer Letter' : 'Internship Offer Letter',
     heading: `Offer Letter for ${intern.internshipRole}`,
     paragraphs: [
       `Congratulations! Your official internship offer letter (${referenceId}) from Elite Digital Solutions is attached to this email as a PDF.`,
-      'Please sign in to the Elite Intern Portal to review the terms and formally click Accept Offer.',
+      'Please sign in to Elite CareerHub to review the terms and formally click Accept Offer.',
     ],
     details: [
       { label: 'Reference ID', value: referenceId },

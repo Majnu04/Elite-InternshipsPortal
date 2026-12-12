@@ -52,13 +52,17 @@ export const LoginPage: React.FC = () => {
       <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#1E293B] bg-black sm:h-12 sm:w-12">
-            <img src="/logo.png" alt="Elite Digital Solutions" className="h-10 w-10 object-contain sm:h-11 sm:w-11" />
+            <img
+              src="/logo.png"
+              alt="Elite CareerHub by Elite Digital Solutions"
+              className="h-10 w-10 object-contain sm:h-11 sm:w-11"
+            />
           </div>
           <div>
             <p className="font-heading text-sm font-bold text-white sm:text-base">
-              Elite Digital Solutions
+              Elite CareerHub
             </p>
-            <p className="text-xs text-[#8BB5FF]">Elite Intern Portal</p>
+            <p className="text-xs text-[#8BB5FF]">By Elite Digital Solutions</p>
           </div>
         </div>
         <Link to="/verify-certificate" className="btn-secondary px-3 py-2 text-xs">
@@ -74,10 +78,13 @@ export const LoginPage: React.FC = () => {
               Official Internship Ecosystem
             </span>
             <h1 className="mt-4 font-heading text-2xl font-bold text-white">
-              Sign in to Elite Intern Portal
+              Sign in to Elite CareerHub
             </h1>
             <p className="mt-1.5 text-sm text-[#9CA3AF]">
               Access your internship workspace using credentials provisioned by Elite Digital Solutions.
+            </p>
+            <p className="mt-2 text-xs font-semibold uppercase tracking-[0.22em] text-[#8BB5FF]">
+              Learn. Build. Grow.
             </p>
           </div>
 
@@ -156,15 +163,18 @@ export const LoginPage: React.FC = () => {
       </main>
 
       <footer className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-2 border-t border-[#1E293B] pt-6 text-xs text-[#9CA3AF] sm:flex-row">
-        <p>© {new Date().getFullYear()} Elite Digital Solutions. All rights reserved.</p>
+        <p>
+          © {new Date().getFullYear()} Elite CareerHub · By Elite Digital Solutions. All rights
+          reserved.
+        </p>
         <div className="flex items-center gap-4">
           <a
-            href="https://elitedigitalsolutions.co.in/"
+            href="https://www.elitecareerhub.in/"
             target="_blank"
             rel="noreferrer"
             className="hover:text-white"
           >
-            Official Website
+            Official Portal
           </a>
           <Link to="/verify-certificate" className="hover:text-white">
             Certificate Verification

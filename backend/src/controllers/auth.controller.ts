@@ -249,12 +249,12 @@ export const forgotPassword = asyncHandler(async (req: Request, res: Response) =
     const resetUrl = `${getPortalBaseUrl()}/reset-password?token=${encodeURIComponent(rawToken)}`;
     const mailResult = await sendPortalEmail({
       to: user.email,
-      subject: 'Password Reset Request - Elite Intern Portal',
+      subject: 'Password Reset Request - Elite CareerHub',
       recipientName: user.name,
       badge: 'Security Notice',
-      heading: 'Reset Your Elite Intern Portal Password',
+      heading: 'Reset Your Elite CareerHub Password',
       paragraphs: [
-        'We received a request to reset the password for your Elite Intern Portal account. Use the button below within 30 minutes to set a new password.',
+        'We received a request to reset the password for your Elite CareerHub account. Use the button below within 30 minutes to set a new password.',
         'If you did not request a password reset, you can safely ignore this email.',
       ],
       ctaLabel: 'Reset Password',

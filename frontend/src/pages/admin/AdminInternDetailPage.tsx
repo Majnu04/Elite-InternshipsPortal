@@ -270,7 +270,7 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
                     `Internship Update - ${intern.internshipRole} (${intern.internCode})`
                   );
                   setEmailMessage(
-                    `Hello ${intern.userId?.name || 'Intern'},\n\nPlease sign in to the Elite Intern Portal to review your internship updates, courses, and official documents.`
+                    `Hello ${intern.userId?.name || 'Intern'},\n\nPlease sign in to Elite CareerHub to review your internship updates, courses, and official documents.`
                   );
                   setAttachOffer(
                     d.documents.some((doc: any) => doc.category === 'Offer Letters')
@@ -784,9 +784,9 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
           <button
             type="button"
             onClick={() => {
-              setEmailSubject(`Offer Letter & Next Steps (${intern.internCode}) - Elite Digital Solutions`);
+              setEmailSubject(`Offer Letter & Next Steps (${intern.internCode}) - Elite CareerHub`);
               setEmailMessage(
-                `Your official internship offer letter for ${intern.internshipRole} (${intern.technologyDomain}) has been issued.\n\nPlease log in to the Elite Intern Portal to review the offer details and click Accept Offer to confirm your participation.`
+                `Your official internship offer letter for ${intern.internshipRole} (${intern.technologyDomain}) has been issued.\n\nPlease log in to Elite CareerHub to review the offer details and click Accept Offer to confirm your participation.`
               );
               setAttachOffer(d.documents.some((doc: any) => doc.category === 'Offer Letters'));
             }}
@@ -799,7 +799,7 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
             onClick={() => {
               setEmailSubject(`Internship Progress & Assignment Reminder (${intern.internCode})`);
               setEmailMessage(
-                `Please ensure your assigned course modules and pending internship tasks are completed ahead of schedule.\n\nLog in to the Elite Intern Portal to submit your deliverables and review mentor feedback.`
+                `Please ensure your assigned course modules and pending internship tasks are completed ahead of schedule.\n\nLog in to Elite CareerHub to submit your deliverables and review mentor feedback.`
               );
               setAttachOffer(false);
             }}

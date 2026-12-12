@@ -120,16 +120,16 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
         <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#1E293B] bg-black">
           <img
             src="/logo.png"
-            alt="Elite Digital Solutions"
+            alt="Elite CareerHub by Elite Digital Solutions"
             className="h-10 w-10 object-contain"
           />
         </div>
         <div className="min-w-0">
           <p className="truncate font-heading text-sm font-bold text-white">
-            Elite Intern Portal
+            Elite CareerHub
           </p>
           <p className="truncate text-[11px] font-medium text-[#8BB5FF]">
-            Elite Digital Solutions
+            By Elite Digital Solutions
           </p>
         </div>
       </div>
@@ -228,16 +228,16 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             </button>
             <div className="flex min-w-0 items-center gap-2 lg:hidden">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#1E293B] bg-black">
-                <img src="/logo.png" alt="Elite Digital Solutions" className="h-7 w-7 object-contain" />
+                <img src="/logo.png" alt="Elite CareerHub by Elite Digital Solutions" className="h-7 w-7 object-contain" />
               </div>
               <span className="truncate font-heading text-sm font-bold text-white">
-                Elite Intern Portal
+                Elite CareerHub
               </span>
             </div>
             <div className="hidden items-center gap-2 lg:flex">
               <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
               <span className="text-xs font-medium text-[#9CA3AF]">
-                Elite Digital Solutions Internship Ecosystem
+                Elite CareerHub · Learn. Build. Grow.
               </span>
             </div>
           </div>
@@ -257,12 +257,12 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
               )}
             </button>
             <a
-              href="https://elitedigitalsolutions.co.in/"
+              href="https://www.elitecareerhub.in/"
               target="_blank"
               rel="noreferrer"
               className="hidden rounded-xl border border-[#1E293B] bg-[#0B1220] px-3 py-1.5 text-xs font-medium text-[#8BB5FF] transition hover:border-[#2563EB] sm:inline-block"
             >
-              elitedigitalsolutions.co.in
+              elitecareerhub.in
             </a>
           </div>
         </header>

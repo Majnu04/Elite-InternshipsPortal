@@ -347,7 +347,7 @@ export const CareerGuidancePage: React.FC = () => {
       ) : (data?.data || []).length === 0 ? (
         <EmptyState
           title="No career resources available"
-          description="Career guides, interview prep modules, and mentorship announcements published by Elite Digital Solutions appear here."
+          description="Career guides, interview prep modules, and mentorship announcements published by Elite Digital Solutions appear here in Elite CareerHub."
           icon={GraduationCap}
         />
       ) : (

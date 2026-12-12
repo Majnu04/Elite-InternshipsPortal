@@ -13,7 +13,7 @@ vi.mock('../src/context/AuthContext', () => ({
   useAuth: () => mockUseAuth(),
 }));
 
-describe('Elite Intern Portal - Frontend UI & Responsiveness Tests', () => {
+describe('Elite CareerHub - Frontend UI & Responsiveness Tests', () => {
   it('renders official branded LoginPage and validates inputs without public registration', () => {
     mockUseAuth.mockReturnValue({
       user: null,
@@ -28,8 +28,8 @@ describe('Elite Intern Portal - Frontend UI & Responsiveness Tests', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Elite Digital Solutions')).toBeInTheDocument();
-    expect(screen.getByText('Sign in to Elite Intern Portal')).toBeInTheDocument();
+    expect(screen.getByText('Elite CareerHub')).toBeInTheDocument();
+    expect(screen.getByText('Sign in to Elite CareerHub')).toBeInTheDocument();
     expect(screen.queryByText(/Sign Up|Register Now/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Sign In/i })).toBeInTheDocument();
   });
@@ -66,7 +66,7 @@ describe('Elite Intern Portal - Frontend UI & Responsiveness Tests', () => {
 
     const menuBtn = screen.getByRole('button', { name: /Open navigation menu/i });
     expect(menuBtn).toHaveClass('lg:hidden');
-    expect(screen.getAllByText('Elite Intern Portal').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Elite CareerHub').length).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(menuBtn);
     await waitFor(() => {

@@ -1,7 +1,11 @@
-# Elite Intern Portal – Project Progress
+# Elite CareerHub – Project Progress
 
-**Company:** Elite Digital Solutions (`https://elitedigitalsolutions.co.in/`)  
-**Portal Domain:** `https://www.elitecareerhub.in/` (aliases: `https://elitecareerhub.in/`, `https://elite-internshipsportal.vercel.app/`)  
+**Product:** Elite CareerHub — *Learn. Build. Grow.*
+
+**Parent Organization:** Elite Digital Solutions (`https://elitedigitalsolutions.co.in/`)
+
+**Portal Domain:** `https://www.elitecareerhub.in/` (aliases: `https://elitecareerhub.in/`, `https://elite-internshipsportal.vercel.app/`)
+
 **Database:** DigitalOcean Managed MongoDB (`elite_intern_portal`)
 
 ## Phase Checklist

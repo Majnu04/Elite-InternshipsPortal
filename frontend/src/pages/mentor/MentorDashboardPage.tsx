@@ -26,7 +26,7 @@ export const MentorDashboardPage: React.FC = () => {
     <div>
       <PageHeader
         title="Mentor Dashboard"
-        subtitle="Monitor your assigned interns, evaluate project deliverables, and publish career guidance."
+        subtitle="Elite CareerHub mentor workspace · Monitor your assigned interns, evaluate project deliverables, and publish career guidance."
         actions={
           <Link to="/mentor/submissions" className="btn-primary">
             <ClipboardCheck className="h-4 w-4" />

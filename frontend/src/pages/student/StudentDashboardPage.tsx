@@ -61,7 +61,7 @@ export const StudentDashboardPage: React.FC = () => {
     <div>
       <PageHeader
         title={`Welcome, ${user?.name}`}
-        subtitle={`${intern.internshipRole} • ${intern.technologyDomain} • ${intern.internCode}`}
+        subtitle={`${intern.internshipRole} • ${intern.technologyDomain} • ${intern.internCode} • Elite CareerHub`}
         actions={
           <Badge variant={getStatusVariant(intern.status)} className="px-3 py-1 text-xs">
             Status: {intern.status}

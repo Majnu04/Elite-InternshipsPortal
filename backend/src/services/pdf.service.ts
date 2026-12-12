@@ -652,6 +652,14 @@ export async function generateOfferLetterPdf(input: OfferLetterPdfInput): Promis
         .fontSize(14)
         .text(input.companyName, 200, 18, { width: pageWidth - 248, align: 'right' });
       doc
+        .fillColor('#D4A017')
+        .font('Helvetica-Bold')
+        .fontSize(8)
+        .text('Elite CareerHub · Learn. Build. Grow.', 200, 90, {
+          width: pageWidth - 248,
+          align: 'right',
+        });
+      doc
         .fillColor('#E5E7EB')
         .font('Helvetica')
         .fontSize(8.5)
@@ -693,7 +701,7 @@ export async function generateOfferLetterPdf(input: OfferLetterPdfInput): Promis
         .font('Helvetica')
         .fontSize(8)
         .text(
-          `${input.companyName}  |  ${shortAddress}  |  ${input.companyEmail}  |  ${input.companyPhone}`,
+          `${input.companyName}  |  Elite CareerHub  |  ${shortAddress}  |  ${input.companyPhone}`,
           left,
           barY + 14,
           { width: contentWidth, align: 'center', lineBreak: false }
@@ -771,6 +779,11 @@ export async function generateCertificatePdf(input: CertificatePdfInput): Promis
         130,
         83
       );
+    doc
+      .fillColor('#D4A017')
+      .font('Helvetica-Bold')
+      .fontSize(8)
+      .text('Elite CareerHub · Learn. Build. Grow.', 130, 97);
 
     // Top-right credential badge inside header
     doc.roundedRect(w - 226, 44, 182, 50, 6).lineWidth(1).strokeColor('#C9971A').fillAndStroke('#1E293B', '#C9971A');
@@ -1001,7 +1014,7 @@ export async function generateCertificatePdf(input: CertificatePdfInput): Promis
       .font('Helvetica')
       .fontSize(7.5)
       .text(
-        `${input.companyName}  •  Official Internship Completion Certificate  •  ${input.companyWebsite}`,
+        `${input.companyName}  •  Elite CareerHub  •  Official Internship Completion Certificate`,
         36,
         543,
         { width: w - 72, align: 'center' }

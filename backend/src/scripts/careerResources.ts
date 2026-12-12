@@ -12,7 +12,7 @@ export interface CareerResourceSeed {
 }
 
 /**
- * Professional career-development library for Elite Intern Portal.
+ * Professional career-development library for Elite CareerHub.
  *
  * These resources are practical, intern-friendly, and written for early-career
  * candidates targeting software, data, cloud, design, and business roles.
@@ -378,7 +378,7 @@ Blocked: the staging API returns 401 for the test account; I have messaged the b
 
 2. PROFESSIONAL EMAIL
 Subject line: action + topic + urgency.
-Example: "Action needed: staging access for intern portal by Friday."
+Example: "Action needed: staging access for Elite CareerHub by Friday."
 Structure:
 • Greeting: Hi Name,
 • Context: one sentence on why you are writing.

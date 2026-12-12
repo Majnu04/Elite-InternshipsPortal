@@ -805,7 +805,7 @@ export const AdminInternsPage: React.FC = () => {
                 type="button"
                 onClick={() => {
                   navigator.clipboard?.writeText(
-                    `Elite Digital Solutions - Intern Portal Credentials\nIntern ID: ${receipt.internCode}\nPortal URL: ${window.location.origin}/login\nEmail: ${receipt.email}\nTemporary Password: ${receipt.password}`
+                    `Elite CareerHub - Internship Credentials (By Elite Digital Solutions)\nIntern ID: ${receipt.internCode}\nPortal URL: ${window.location.origin}/login\nEmail: ${receipt.email}\nTemporary Password: ${receipt.password}`
                   );
                   setCopiedCreds(true);
                 }}

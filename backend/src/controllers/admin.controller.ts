@@ -493,8 +493,8 @@ export const createIntern = asyncHandler(async (req: Request, res: Response) => 
     await createNotification({
       userId: user._id,
       type: 'SYSTEM',
-      title: 'Welcome to Elite Intern Portal',
-      message: `Your internship account (${internCode}) for ${body.internshipRole} at Elite Digital Solutions has been provisioned.`,
+      title: 'Welcome to Elite CareerHub',
+      message: `Your internship account (${internCode}) for ${body.internshipRole} at Elite Digital Solutions has been provisioned on Elite CareerHub.`,
       link: '/student/internship',
     });
 
@@ -529,13 +529,13 @@ export const createIntern = asyncHandler(async (req: Request, res: Response) => 
     const mailResult = shouldSendEmail
       ? await sendPortalEmail({
           to: user.email,
-          subject: `Welcome to Elite Digital Solutions – Intern Portal Credentials (${internCode})`,
+          subject: `Welcome to Elite CareerHub – Internship Credentials (${internCode})`,
           recipientName: user.name,
           badge: 'Internship Onboarding & Welcome Note',
-          heading: 'Welcome to Elite Digital Solutions!',
+          heading: 'Welcome to Elite CareerHub!',
           paragraphs: [
             `Congratulations on joining Elite Digital Solutions as a ${body.internshipRole} (${body.technologyDomain}). We are delighted to welcome you to our internship program.`,
-            `Your personal Elite Intern Portal account is now active. Use the login credentials below to access your assigned learning track (${body.durationLabel}), practical tasks, mentor feedback, and official internship documents.`,
+            `Your personal Elite CareerHub account is now active. Use the login credentials below to access your assigned learning track (${body.durationLabel}), practical tasks, mentor feedback, and official internship documents.`,
             'For security, please change your temporary initial password when prompted after your first sign-in.',
           ],
           details: [
@@ -549,7 +549,7 @@ export const createIntern = asyncHandler(async (req: Request, res: Response) => 
             { label: 'Login Email', value: user.email },
             { label: 'Temporary Password', value: initialPassword },
           ],
-          ctaLabel: 'Sign In to Elite Intern Portal',
+          ctaLabel: 'Sign In to Elite CareerHub',
           ctaUrl: portalUrl,
         })
       : { emailSent: false, smtpConfigured: isEmailConfigured() };
@@ -862,7 +862,7 @@ export const sendEmailToIntern = asyncHandler(async (req: Request, res: Response
       { label: 'Internship Role', value: intern.internshipRole },
       { label: 'Status', value: intern.status },
     ],
-    ctaLabel: 'Open Elite Intern Portal',
+    ctaLabel: 'Open Elite CareerHub',
     ctaUrl: `${getPortalBaseUrl()}/login`,
     attachments,
   });

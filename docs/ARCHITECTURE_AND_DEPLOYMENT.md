@@ -1,4 +1,8 @@
-# Elite Intern Portal – Technical & Deployment Documentation
+# Elite CareerHub – Technical & Deployment Documentation
+
+**Product:** Elite CareerHub — *Learn. Build. Grow.*
+
+**Parent Organization / Issuing Authority:** Elite Digital Solutions (`https://elitedigitalsolutions.co.in/`)
 
 ## 1. Architecture Documentation
 
@@ -114,7 +118,7 @@ All endpoints are mounted under `/api` (except `GET /health`). Protected endpoin
 
 ### Frontend (`frontend/.env` / Vercel)
 - `VITE_API_BASE_URL`: Production API URL. With the root `vercel.json` services setup, use `/api` (same origin as `https://www.elitecareerhub.in`).
-- `VITE_APP_NAME`: `Elite Intern Portal`
+- `VITE_APP_NAME`: `Elite CareerHub`
 
 ### Backend (`backend/.env` / Heroku Config Vars)
 - `NODE_ENV`: `production`

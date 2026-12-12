@@ -302,7 +302,7 @@ export const NotificationsPage: React.FC = () => {
     <div>
       <PageHeader
         title="Notifications"
-        subtitle="Real-time alerts for offer letters, courses, assignments, reviews, and certificates."
+        subtitle="Elite CareerHub alerts for offer letters, courses, assignments, reviews, and certificates."
         actions={
           (data?.data?.unreadCount || 0) > 0 && (
             <button

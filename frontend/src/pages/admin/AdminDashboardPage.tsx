@@ -81,7 +81,7 @@ export const AdminDashboardPage: React.FC = () => {
     <div>
       <PageHeader
         title="Administration Overview"
-        subtitle="Real-time metrics across interns, courses, assignments, evaluations, and certifications."
+        subtitle="Elite CareerHub administration · Real-time metrics across interns, courses, assignments, evaluations, and certifications."
         actions={
           <>
             <Link to="/admin/interns" className="btn-primary">

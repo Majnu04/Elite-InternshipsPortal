@@ -63,7 +63,7 @@ export const AdminOfferLettersPage: React.FC = () => {
     <div>
       <PageHeader
         title="Offer Letter Management"
-        subtitle="Generate, preview, download, and revise official Elite Digital Solutions internship offer letters."
+        subtitle="Generate, preview, download, and revise official Elite Digital Solutions internship offer letters through Elite CareerHub."
         actions={
           <button type="button" onClick={() => setOpen(true)} className="btn-primary">
             <FileBadge className="h-4 w-4" />

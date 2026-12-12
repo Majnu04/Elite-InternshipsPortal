@@ -76,14 +76,13 @@ export const generateCertificate = asyncHandler(async (req: Request, res: Respon
   const certificateId = await generateUniqueCertificateId(certPrefix);
 
   const reqOrigin = req.get('host') ? `${req.protocol}://${req.get('host')}` : '';
-  const baseFrontend = (
-    process.env.FRONTEND_URL ||
-    reqOrigin ||
-    env.frontendUrl
-  )
+  // Prefer the configured public portal URL so certificate verification links always
+  // resolve to the official domain, even when the request arrives via an alias.
+  const configuredFrontend = (process.env.FRONTEND_URL || env.frontendUrl || '')
     .split(',')[0]
     .trim()
     .replace(/\/$/, '');
+  const baseFrontend = configuredFrontend || reqOrigin;
   const verificationUrl = `${baseFrontend}/verify-certificate/${certificateId}`;
   const compDate = completionDate
     ? new Date(completionDate)
@@ -160,13 +159,13 @@ export const generateCertificate = asyncHandler(async (req: Request, res: Respon
 
   const mailResult = await sendPortalEmail({
     to: studentUser.email,
-    subject: `Internship Completion Certificate (${certificateId}) - Elite Digital Solutions`,
+    subject: `Internship Completion Certificate (${certificateId}) - Elite CareerHub`,
     recipientName: studentUser.name,
     badge: 'Completion Certificate',
     heading: 'Your Internship Completion Certificate Has Been Issued',
     paragraphs: [
       `Congratulations on completing your ${intern.technologyDomain} internship with Elite Digital Solutions!`,
-      'Your official completion certificate PDF with QR verification is attached to this email.',
+      'Your official completion certificate PDF with QR verification is attached to this email. Verify it any time at the official Elite CareerHub certificate verification page.',
     ],
     details: [
       { label: 'Certificate ID', value: certificateId },

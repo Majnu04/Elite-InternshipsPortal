@@ -87,11 +87,14 @@ function buildBrandedEmailHtml(input: SendPortalEmailInput): string {
             <tr>
               <td style="background-color:#020617;padding:22px 28px;border-bottom:3px solid #D4A017;">
                 <p style="margin:0;color:#8BB5FF;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;">
-                  ELITE DIGITAL SOLUTIONS
+                  By Elite Digital Solutions
                 </p>
                 <h1 style="margin:6px 0 0 0;color:#FFFFFF;font-size:19px;font-weight:700;">
-                  Elite Intern Portal
+                  Elite CareerHub
                 </h1>
+                <p style="margin:4px 0 0 0;color:#D4A017;font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;">
+                  Learn. Build. Grow.
+                </p>
               </td>
             </tr>
             <tr>
@@ -119,14 +122,16 @@ function buildBrandedEmailHtml(input: SendPortalEmailInput): string {
                 <p style="margin:24px 0 0 0;color:#4B5563;font-size:13px;line-height:1.6;">
                   Regards,<br />
                   <strong>Internship Coordination Team</strong><br />
-                  Elite Digital Solutions
+                  Elite CareerHub · By Elite Digital Solutions
                 </p>
               </td>
             </tr>
             <tr>
               <td style="background-color:#0F172A;padding:16px 28px;color:#9CA3AF;font-size:11px;line-height:1.6;">
-                <strong style="color:#E5E7EB;">Elite Digital Solutions</strong> &bull; Hafeezpet, Hyderabad, Telangana, India - 500049<br />
-                Email: elitetechsolutions04@gmail.com &bull; Phone: +91 78938 04498 &bull; Web: https://elitedigitalsolutions.co.in/
+                <strong style="color:#E5E7EB;">Elite CareerHub</strong> &bull; By Elite Digital Solutions<br />
+                Hafeezpet, Hyderabad, Telangana, India - 500049<br />
+                Email: elitetechsolutions04@gmail.com &bull; Phone: +91 78938 04498<br />
+                Portal: https://www.elitecareerhub.in/ &bull; Parent: https://elitedigitalsolutions.co.in/
               </td>
             </tr>
           </table>
@@ -161,7 +166,7 @@ export async function sendPortalEmail(input: SendPortalEmailInput): Promise<Send
       },
     });
 
-    const fromHeader = env.smtpFrom.trim() || `Elite Digital Solutions <${env.smtpUser.trim()}>`;
+    const fromHeader = env.smtpFrom.trim() || `Elite CareerHub <${env.smtpUser.trim()}>`;
     const textBody = [
       `Dear ${input.recipientName},`,
       '',
@@ -170,8 +175,9 @@ export async function sendPortalEmail(input: SendPortalEmailInput): Promise<Send
       ...(input.ctaUrl ? ['', `${input.ctaLabel || 'Portal Link'}: ${input.ctaUrl}`] : []),
       '',
       'Regards,',
-      'Elite Digital Solutions',
-      'https://elitedigitalsolutions.co.in/',
+      'Elite CareerHub — By Elite Digital Solutions',
+      'Learn. Build. Grow.',
+      'https://www.elitecareerhub.in/',
     ].join('\n');
 
     const info = await transporter.sendMail({

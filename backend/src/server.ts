@@ -20,7 +20,7 @@ async function bootstrap(): Promise<void> {
 
   server.listen(env.port, () => {
     console.log(
-      `Elite Intern Portal API listening on port ${env.port} (${env.nodeEnv})`
+      `Elite CareerHub API listening on port ${env.port} (${env.nodeEnv})`
     );
   });
 
@@ -38,6 +38,6 @@ async function bootstrap(): Promise<void> {
 }
 
 bootstrap().catch((err) => {
-  console.error('Failed to start Elite Intern Portal API:', err);
+  console.error('Failed to start Elite CareerHub API:', err);
   process.exit(1);
 });

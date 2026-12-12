@@ -31,7 +31,7 @@ function renderLearningMaterialPdf(material: LearningMaterialSeed, logo: Buffer 
       bufferPages: true,
       info: {
         Title: material.title,
-        Author: 'Elite Digital Solutions',
+        Author: 'Elite CareerHub by Elite Digital Solutions',
         Subject: material.description,
         Keywords: `internship, learning material, ${material.category}`,
       },
@@ -64,12 +64,14 @@ function renderLearningMaterialPdf(material: LearningMaterialSeed, logo: Buffer 
       .fillColor('#93C5FD')
       .font('Helvetica-Bold')
       .fontSize(9)
-      .text('ELITE DIGITAL SOLUTIONS', brandLeft, 32, { characterSpacing: 1.1 });
+      .text('ELITE CAREERHUB', brandLeft, 32, { characterSpacing: 1.1 });
     pdf
       .fillColor('#94A3B8')
       .font('Helvetica')
       .fontSize(8)
-      .text('INTERN LEARNING LIBRARY', brandLeft, 47, { characterSpacing: 1.1 });
+      .text('BY ELITE DIGITAL SOLUTIONS · INTERN LEARNING LIBRARY', brandLeft, 47, {
+        characterSpacing: 1.1,
+      });
 
     pdf
       .fillColor('#FFFFFF')
@@ -170,7 +172,7 @@ function renderLearningMaterialPdf(material: LearningMaterialSeed, logo: Buffer 
         .font('Helvetica')
         .fontSize(7.5)
         .text(
-          'Elite Digital Solutions  •  Intern Learning Library  •  Internal training material',
+          'Elite CareerHub  •  By Elite Digital Solutions  •  Learn. Build. Grow.',
           left,
           footerY,
           { width: contentWidth - 100, lineBreak: false }

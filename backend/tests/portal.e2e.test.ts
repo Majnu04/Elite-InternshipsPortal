@@ -10,7 +10,7 @@ import { Setting } from '../src/models/Setting';
 const TEST_MONGO_URI =
   process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27099/elite_intern_portal_test';
 
-describe('Elite Intern Portal - Full End-to-End Integration Suite', () => {
+describe('Elite CareerHub - Full End-to-End Integration Suite', () => {
   const app = createApp();
 
   let adminToken = '';

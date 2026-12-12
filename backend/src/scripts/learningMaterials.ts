@@ -19,7 +19,7 @@ export interface LearningMaterialSeed {
 }
 
 /**
- * Starter learning library for the Elite Intern Portal.
+ * Starter learning library for Elite CareerHub.
  *
  * These documents are generated as branded PDFs and stored in GridFS by
  * `seedLearningMaterials.ts`. They are written for interns who are working on
@@ -35,7 +35,7 @@ export const LEARNING_MATERIALS: LearningMaterialSeed[] = [
     fileName: 'elite-internship-success-handbook.pdf',
     estimatedMinutes: 12,
     intro:
-      'Welcome to Elite Digital Solutions. This handbook explains how the internship programme works, what your mentor expects from you each week, and how to finish with a strong project, a credible portfolio, and a verified completion certificate. Read it once fully, then use the checklists whenever you are unsure what to do next.',
+      'Welcome to Elite CareerHub, the internship portal by Elite Digital Solutions. This handbook explains how the internship programme works, what your mentor expects from you each week, and how to finish with a strong project, a credible portfolio, and a verified completion certificate. Read it once fully, then use the checklists whenever you are unsure what to do next.',
     sections: [
       {
         heading: 'Before you start',

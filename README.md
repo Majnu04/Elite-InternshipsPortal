@@ -1,6 +1,8 @@
-# Elite Intern Portal – Elite Digital Solutions
+# Elite CareerHub – By Elite Digital Solutions
 
-Production internship management, learning management (LMS), mentorship, evaluation, offer letter, and certificate verification platform for **Elite Digital Solutions** (`https://elitedigitalsolutions.co.in/`).
+**Elite CareerHub** (`https://www.elitecareerhub.in/`) is the official internship management, learning management (LMS), mentorship, evaluation, offer letter, and certificate verification platform by **Elite Digital Solutions** (`https://elitedigitalsolutions.co.in/`).
+
+**Tagline:** Learn. Build. Grow.
 
 ## Repository Structure
 

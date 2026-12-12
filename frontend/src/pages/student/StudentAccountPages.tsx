@@ -253,7 +253,7 @@ export const StudentCertificatesPage: React.FC = () => {
     <div>
       <PageHeader
         title="My Certificates"
-        subtitle="Download verified internship completion certificates issued by Elite Digital Solutions."
+        subtitle="Download verified internship completion certificates issued by Elite Digital Solutions through Elite CareerHub."
       />
       {isLoading ? (
         <LoadingState />
