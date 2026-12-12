@@ -8,6 +8,16 @@ export interface LessonSeed {
   title: string;
   summary: string;
   durationMinutes: number;
+  videoUrl?: string;
+  plainEnglishSummary?: string;
+  keyTakeaways?: string[];
+  codeExample?: {
+    title: string;
+    language: string;
+    code: string;
+    explanation: string;
+  };
+  practiceTask?: string;
   content: string;
   resources: { label: string; url: string; type: 'Link' | 'Document' | 'Video' }[];
   quiz: {

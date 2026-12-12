@@ -7,11 +7,22 @@ export interface IQuizQuestion {
   explanation?: string;
 }
 
+export interface ICodeExample {
+  title: string;
+  language: string;
+  code: string;
+  explanation: string;
+}
+
 export interface ILesson extends Document {
   courseId: mongoose.Types.ObjectId;
   moduleId: mongoose.Types.ObjectId;
   title: string;
   summary: string;
+  plainEnglishSummary?: string;
+  keyTakeaways: string[];
+  codeExample?: ICodeExample;
+  practiceTask?: string;
   content: string;
   videoUrl?: string;
   durationMinutes: number;
@@ -52,6 +63,26 @@ const lessonSchema = new Schema<ILesson>(
       trim: true,
     },
     summary: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    plainEnglishSummary: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    keyTakeaways: {
+      type: [String],
+      default: [],
+    },
+    codeExample: {
+      title: { type: String, trim: true },
+      language: { type: String, trim: true },
+      code: { type: String },
+      explanation: { type: String, trim: true },
+    },
+    practiceTask: {
       type: String,
       default: '',
       trim: true,

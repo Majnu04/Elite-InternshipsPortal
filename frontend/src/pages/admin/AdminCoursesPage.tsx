@@ -801,6 +801,9 @@ export const AdminCourseDetailPage: React.FC = () => {
     moduleId: string;
     title: string;
     summary: string;
+    plainEnglishSummary: string;
+    keyTakeawaysText: string;
+    practiceTask: string;
     content: string;
     videoUrl: string;
     durationMinutes: number;
@@ -811,6 +814,9 @@ export const AdminCourseDetailPage: React.FC = () => {
     moduleId: '',
     title: '',
     summary: '',
+    plainEnglishSummary: '',
+    keyTakeawaysText: '',
+    practiceTask: '',
     content: '',
     videoUrl: '',
     durationMinutes: 25,
@@ -888,6 +894,12 @@ export const AdminCourseDetailPage: React.FC = () => {
         moduleId: lessonForm.moduleId,
         title: lessonForm.title,
         summary: lessonForm.summary,
+        plainEnglishSummary: lessonForm.plainEnglishSummary,
+        keyTakeaways: lessonForm.keyTakeawaysText
+          .split('\n')
+          .map((t) => t.trim())
+          .filter(Boolean),
+        practiceTask: lessonForm.practiceTask,
         content: lessonForm.content,
         videoUrl: lessonForm.videoUrl,
         durationMinutes: lessonForm.durationMinutes,
@@ -1010,6 +1022,9 @@ export const AdminCourseDetailPage: React.FC = () => {
       moduleId,
       title: '',
       summary: '',
+      plainEnglishSummary: '',
+      keyTakeawaysText: '',
+      practiceTask: '',
       content: '',
       videoUrl: '',
       durationMinutes: 25,
@@ -1026,6 +1041,9 @@ export const AdminCourseDetailPage: React.FC = () => {
       moduleId: String(l.moduleId),
       title: l.title || '',
       summary: l.summary || '',
+      plainEnglishSummary: l.plainEnglishSummary || '',
+      keyTakeawaysText: (l.keyTakeaways || []).join('\n'),
+      practiceTask: l.practiceTask || '',
       content: l.content || '',
       videoUrl: l.videoUrl || '',
       durationMinutes: l.durationMinutes || 25,
@@ -1586,6 +1604,46 @@ export const AdminCourseDetailPage: React.FC = () => {
               value={lessonForm.summary}
               onChange={(e) => setLessonForm({ ...lessonForm, summary: e.target.value })}
             />
+          </div>
+
+          <div>
+            <label className="eds-label">Plain-English Beginner Explanation (Optional)</label>
+            <textarea
+              rows={2}
+              placeholder="Simple analogy & plain-English overview for beginners"
+              className="eds-input"
+              value={lessonForm.plainEnglishSummary}
+              onChange={(e) =>
+                setLessonForm({ ...lessonForm, plainEnglishSummary: e.target.value })
+              }
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="eds-label">Key Takeaways (one per line)</label>
+              <textarea
+                rows={3}
+                placeholder={'Core point 1\nCore point 2'}
+                className="eds-input"
+                value={lessonForm.keyTakeawaysText}
+                onChange={(e) =>
+                  setLessonForm({ ...lessonForm, keyTakeawaysText: e.target.value })
+                }
+              />
+            </div>
+            <div>
+              <label className="eds-label">Hands-On Practice Exercise</label>
+              <textarea
+                rows={3}
+                placeholder="15-minute Try It Yourself task for students"
+                className="eds-input"
+                value={lessonForm.practiceTask}
+                onChange={(e) =>
+                  setLessonForm({ ...lessonForm, practiceTask: e.target.value })
+                }
+              />
+            </div>
           </div>
 
           <div>

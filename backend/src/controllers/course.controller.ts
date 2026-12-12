@@ -55,11 +55,32 @@ export const listCourses = asyncHandler(async (req: Request, res: Response) => {
       .filter((c): c is { _id: mongoose.Types.ObjectId; isPublished?: boolean } => Boolean(c && c.isPublished))
       .map((c) => c._id);
 
-    const progressDocs = await Progress.find({
-      internId: intern._id,
-      courseId: { $in: courseIds },
-    });
+    const [progressDocs, studentLessonStats] = await Promise.all([
+      Progress.find({
+        internId: intern._id,
+        courseId: { $in: courseIds },
+      }),
+      Lesson.aggregate([
+        { $match: { courseId: { $in: courseIds }, isPublished: true } },
+        {
+          $group: {
+            _id: '$courseId',
+            totalLessonsCount: { $sum: 1 },
+            videoLessonsCount: {
+              $sum: {
+                $cond: [
+                  { $gt: [{ $strLenCP: { $ifNull: ['$videoUrl', ''] } }, 0] },
+                  1,
+                  0,
+                ],
+              },
+            },
+          },
+        },
+      ]),
+    ]);
     const progMap = new Map(progressDocs.map((p) => [String(p.courseId), p]));
+    const statsMap = new Map(studentLessonStats.map((s) => [String(s._id), s]));
 
     const result = enrollments
       .filter((e) => {
@@ -69,12 +90,16 @@ export const listCourses = asyncHandler(async (req: Request, res: Response) => {
       .map((e) => {
         const c = e.courseId as unknown as { _id: mongoose.Types.ObjectId; toObject: () => Record<string, unknown> };
         const prog = progMap.get(String(c._id));
+        const stats = statsMap.get(String(c._id));
         return {
           ...c.toObject(),
           enrollmentStatus: e.status,
           progressPercentage: prog?.progressPercentage ?? 0,
           averageQuizScore: prog?.averageQuizScore ?? 0,
           completedLessonsCount: prog?.completedLessonIds.length ?? 0,
+          totalLessonsCount: stats?.totalLessonsCount ?? 0,
+          videoLessonsCount: stats?.videoLessonsCount ?? 0,
+          bookmarkedLessonsCount: prog?.bookmarkedLessonIds?.length ?? 0,
         };
       });
 
@@ -352,6 +377,12 @@ export const createLesson = asyncHandler(async (req: Request, res: Response) => 
     moduleId,
     title: req.body.title,
     summary: req.body.summary || '',
+    plainEnglishSummary: req.body.plainEnglishSummary || '',
+    keyTakeaways: Array.isArray(req.body.keyTakeaways)
+      ? req.body.keyTakeaways.map((t: unknown) => String(t).trim()).filter(Boolean)
+      : [],
+    codeExample: req.body.codeExample || undefined,
+    practiceTask: req.body.practiceTask || '',
     content: req.body.content || '',
     videoUrl: req.body.videoUrl || '',
     durationMinutes: Number(req.body.durationMinutes) || 15,
@@ -682,4 +713,74 @@ export const submitLessonQuiz = asyncHandler(async (req: Request, res: Response)
       progress: updated,
     },
   });
+});
+
+export const toggleLessonBookmark = asyncHandler(async (req: Request, res: Response) => {
+  const intern = req.internProfile;
+  if (!intern) throw new AppError(403, 'Student intern profile required', 'FORBIDDEN');
+
+  const courseId = ensureValidObjectId(req.params.id, 'courseId');
+  const lessonId = ensureValidObjectId(req.params.lessonId, 'lessonId');
+
+  const enrolled = await Enrollment.exists({
+    internId: intern._id,
+    courseId,
+    status: { $ne: 'Dropped' },
+  });
+  if (!enrolled) throw new AppError(403, 'Not enrolled in this course', 'FORBIDDEN');
+
+  const lesson = await Lesson.findOne({ _id: lessonId, courseId });
+  if (!lesson) throw new AppError(404, 'Lesson not found in course', 'NOT_FOUND');
+
+  let progress = await Progress.findOne({ internId: intern._id, courseId });
+  if (!progress) {
+    progress = await Progress.create({ internId: intern._id, courseId });
+  }
+
+  const idx = progress.bookmarkedLessonIds.findIndex((id) => String(id) === String(lessonId));
+  if (idx >= 0) {
+    progress.bookmarkedLessonIds.splice(idx, 1);
+  } else {
+    progress.bookmarkedLessonIds.push(lessonId);
+  }
+  progress.lastActivityAt = new Date();
+  await progress.save();
+
+  res.json({ success: true, data: progress });
+});
+
+export const saveLessonNotes = asyncHandler(async (req: Request, res: Response) => {
+  const intern = req.internProfile;
+  if (!intern) throw new AppError(403, 'Student intern profile required', 'FORBIDDEN');
+
+  const courseId = ensureValidObjectId(req.params.id, 'courseId');
+  const lessonId = ensureValidObjectId(req.params.lessonId, 'lessonId');
+  const note = String(req.body.note ?? '').slice(0, 4000);
+
+  const enrolled = await Enrollment.exists({
+    internId: intern._id,
+    courseId,
+    status: { $ne: 'Dropped' },
+  });
+  if (!enrolled) throw new AppError(403, 'Not enrolled in this course', 'FORBIDDEN');
+
+  const lesson = await Lesson.findOne({ _id: lessonId, courseId });
+  if (!lesson) throw new AppError(404, 'Lesson not found in course', 'NOT_FOUND');
+
+  let progress = await Progress.findOne({ internId: intern._id, courseId });
+  if (!progress) {
+    progress = await Progress.create({ internId: intern._id, courseId });
+  }
+
+  const existing = progress.lessonNotes.find((n) => String(n.lessonId) === String(lessonId));
+  if (existing) {
+    existing.note = note;
+    existing.updatedAt = new Date();
+  } else {
+    progress.lessonNotes.push({ lessonId, note, updatedAt: new Date() });
+  }
+  progress.lastActivityAt = new Date();
+  await progress.save();
+
+  res.json({ success: true, data: progress });
 });

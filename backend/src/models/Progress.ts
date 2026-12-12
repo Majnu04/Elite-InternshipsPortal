@@ -9,11 +9,19 @@ export interface IQuizAttempt {
   attemptedAt: Date;
 }
 
+export interface ILessonNote {
+  lessonId: mongoose.Types.ObjectId;
+  note: string;
+  updatedAt: Date;
+}
+
 export interface IProgress extends Document {
   internId: mongoose.Types.ObjectId;
   courseId: mongoose.Types.ObjectId;
   completedLessonIds: mongoose.Types.ObjectId[];
   completedModuleIds: mongoose.Types.ObjectId[];
+  bookmarkedLessonIds: mongoose.Types.ObjectId[];
+  lessonNotes: ILessonNote[];
   quizAttempts: IQuizAttempt[];
   progressPercentage: number;
   averageQuizScore: number;
@@ -47,6 +55,19 @@ const progressSchema = new Schema<IProgress>(
       {
         type: Schema.Types.ObjectId,
         ref: 'Module',
+      },
+    ],
+    bookmarkedLessonIds: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: 'Lesson',
+      },
+    ],
+    lessonNotes: [
+      {
+        lessonId: { type: Schema.Types.ObjectId, ref: 'Lesson', required: true },
+        note: { type: String, default: '', maxlength: 4000 },
+        updatedAt: { type: Date, default: Date.now },
       },
     ],
     quizAttempts: [

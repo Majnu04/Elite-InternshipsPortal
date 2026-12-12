@@ -137,6 +137,16 @@ router.post(
   authorizeRoles('STUDENT'),
   courseCtrl.submitLessonQuiz
 );
+router.post(
+  '/courses/:id/lessons/:lessonId/bookmark',
+  authorizeRoles('STUDENT'),
+  courseCtrl.toggleLessonBookmark
+);
+router.patch(
+  '/courses/:id/lessons/:lessonId/notes',
+  authorizeRoles('STUDENT'),
+  courseCtrl.saveLessonNotes
+);
 
 // Assignments, Submissions, Evaluations
 router.get('/assignments', assignCtrl.listAssignments);

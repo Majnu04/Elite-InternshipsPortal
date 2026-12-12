@@ -11,6 +11,7 @@ import { Intern } from '../models/Intern';
 import { InternshipProgram } from '../models/InternshipProgram';
 import { autoAssignMatchingCoursesForIntern } from '../services/courseAssignment.service';
 import { CourseSeed, OFFICIAL_DOMAIN_COURSES } from './officialDomainCourses';
+import { getLessonEnrichment } from './lessonEnrichments';
 
 const COURSE_CATALOG: CourseSeed[] = [
   {
@@ -1417,6 +1418,7 @@ export async function runSeedCourses(ownerUserId?: mongoose.Types.ObjectId) {
             mSeed.lessons.map(async (lSeed, lIdx) => {
               totalLessons += 1;
               totalQuizQuestions += lSeed.quiz.questions.length;
+              const enrichment = getLessonEnrichment(course.code, lSeed.title, seed.category);
 
               await Lesson.findOneAndUpdate(
                 { courseId: course._id, moduleId: mod._id, orderIndex: lIdx },
@@ -1425,6 +1427,13 @@ export async function runSeedCourses(ownerUserId?: mongoose.Types.ObjectId) {
                   moduleId: mod._id,
                   title: lSeed.title,
                   summary: lSeed.summary,
+                  plainEnglishSummary: lSeed.plainEnglishSummary || enrichment.plainEnglishSummary,
+                  keyTakeaways: lSeed.keyTakeaways?.length ? lSeed.keyTakeaways : enrichment.keyTakeaways,
+                  ...(lSeed.codeExample || enrichment.codeExample
+                    ? { codeExample: lSeed.codeExample || enrichment.codeExample }
+                    : { $unset: { codeExample: 1 } }),
+                  practiceTask: lSeed.practiceTask || enrichment.practiceTask,
+                  videoUrl: lSeed.videoUrl || enrichment.videoUrl,
                   content: lSeed.content,
                   durationMinutes: lSeed.durationMinutes,
                   orderIndex: lIdx,

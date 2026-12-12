@@ -322,9 +322,15 @@ describe('Elite CareerHub - Full End-to-End Integration Suite', () => {
         moduleId,
         title: 'Lesson 1: Express & Zod',
         content: 'Validating inputs with Zod.',
+        plainEnglishSummary: 'Think of Zod as a security checkpoint at your API door.',
+        keyTakeaways: ['Validate payloads before controllers run'],
+        practiceTask: 'Write a 3-field Zod schema in TypeScript.',
+        videoUrl: 'https://www.youtube.com/watch?v=Oe421EPjeBE',
         durationMinutes: 20,
       });
     expect(l1Res.status).toBe(201);
+    expect(l1Res.body.data.videoUrl).toBe('https://www.youtube.com/watch?v=Oe421EPjeBE');
+    expect(l1Res.body.data.keyTakeaways).toHaveLength(1);
     lesson1Id = l1Res.body.data._id;
 
     const l2Res = await request(app)
@@ -370,6 +376,26 @@ describe('Elite CareerHub - Full End-to-End Integration Suite', () => {
       .set('Authorization', `Bearer ${student1Token}`);
     expect(comp1.status).toBe(200);
     expect(comp1.body.data.progressPercentage).toBe(50);
+
+    // Student 1 bookmarks Lesson 1 and saves personal study notes; Student 2 is forbidden
+    const bmRes = await request(app)
+      .post(`/api/courses/${courseId}/lessons/${lesson1Id}/bookmark`)
+      .set('Authorization', `Bearer ${student1Token}`);
+    expect(bmRes.status).toBe(200);
+    expect(bmRes.body.data.bookmarkedLessonIds.map(String)).toContain(String(lesson1Id));
+
+    const noteRes = await request(app)
+      .patch(`/api/courses/${courseId}/lessons/${lesson1Id}/notes`)
+      .set('Authorization', `Bearer ${student1Token}`)
+      .send({ note: 'Always validate request bodies with Zod before controllers.' });
+    expect(noteRes.status).toBe(200);
+    expect(noteRes.body.data.lessonNotes[0].note).toContain('Always validate request bodies');
+
+    const s2NoteTry = await request(app)
+      .patch(`/api/courses/${courseId}/lessons/${lesson1Id}/notes`)
+      .set('Authorization', `Bearer ${student2Token}`)
+      .send({ note: 'Unauthorized note' });
+    expect(s2NoteTry.status).toBe(403);
 
     // Student 1 passes Quiz on Lesson 2 -> 100% progress & 100% quiz score
     const quizRes = await request(app)
