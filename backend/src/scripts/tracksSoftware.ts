@@ -7,8 +7,8 @@ export const SOFTWARE_TRACK_COURSES: CourseSeed[] = [
     category: 'Frontend Development',
     level: 'Intermediate',
     estimatedHours: 44,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['Frontend Development', 'Frontend', 'React', 'UI Developer'],
     description:
       'Build accessible, high-performance web interfaces using HTML5 semantics, Tailwind CSS, TypeScript, React, React Router, TanStack Query, state management, and automated UI testing.',
@@ -21,7 +21,7 @@ export const SOFTWARE_TRACK_COURSES: CourseSeed[] = [
     taskBlueprints: [
       {
         title: 'Task 1: Accessible Component Library & Design Tokens',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Build reusable responsive Modal, Table, Badge, Form Input, and Navigation Drawer components in React + TypeScript.',
         instructions:
@@ -37,7 +37,7 @@ export const SOFTWARE_TRACK_COURSES: CourseSeed[] = [
       },
       {
         title: 'Task 2: API-Driven Multi-Filter Dashboard & Validated Forms',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Connect a searchable, paginated data view to live API endpoints using TanStack Query + React Hook Form + Zod.',
         instructions:
@@ -53,7 +53,7 @@ export const SOFTWARE_TRACK_COURSES: CourseSeed[] = [
       },
       {
         title: 'Task 3: Production Frontend Capstone & Lighthouse Optimization',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Deliver a polished, route-protected React web application deployed live with code-splitting and clean error boundaries.',
         instructions:
@@ -71,7 +71,7 @@ export const SOFTWARE_TRACK_COURSES: CourseSeed[] = [
     modules: [
       {
         title: 'Semantic HTML5, Accessibility & Responsive Tailwind UI',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Master accessible markup, CSS Grid/Flexbox layouts, mobile-first breakpoints, and clean visual hierarchy.',
         outcomes: [
@@ -175,7 +175,7 @@ Stick to a predictable spacing scale (4px/8px multiples) and semantic tokens (su
       },
       {
         title: 'TypeScript & Modern React Component Architecture',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Build clean reusable UI primitives, strongly typed props, custom hooks, and predictable local state.',
         outcomes: [
@@ -260,7 +260,7 @@ Move reusable behaviors (useDebounce, usePagination, useAuth) into hooks/ files 
       },
       {
         title: 'Server State, Routing & Form Engineering',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Connect frontend apps cleanly to REST APIs with TanStack Query, React Router, and React Hook Form + Zod.',
         outcomes: [
@@ -335,7 +335,7 @@ Configure BrowserRouter nested routes cleanly, wrap protected dashboards with ro
       },
       {
         title: 'Frontend Performance, Error Boundaries & Testing',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Profile render bottlenecks, implement route code-splitting, and verify interactive flows with automated UI tests.',
         outcomes: [
@@ -416,8 +416,8 @@ Run Playwright browser journeys verifying login redirects, modal creation, error
     category: 'Backend Development',
     level: 'Intermediate',
     estimatedHours: 44,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['Backend Development', 'Backend', 'Node.js', 'API Development'],
     description:
       'Design and engineer resilient REST APIs with Node.js, Express, TypeScript, MongoDB/PostgreSQL, authentication, rate limiting, caching, file streaming, and automated testing.',
@@ -430,7 +430,7 @@ Run Playwright browser journeys verifying login redirects, modal creation, error
     taskBlueprints: [
       {
         title: 'Task 1: Layered REST API Boilerplate & Zod Validation',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Create an Express + TypeScript API server with Helmet, CORS, rate limiting, /api/health, and Zod middleware.',
         instructions:
@@ -446,7 +446,7 @@ Run Playwright browser journeys verifying login redirects, modal creation, error
       },
       {
         title: 'Task 2: Auth, RBAC & Document Ownership Service',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Implement login, password reset flow, role guards, and strict owner-only resource access.',
         instructions:
@@ -462,7 +462,7 @@ Run Playwright browser journeys verifying login redirects, modal creation, error
       },
       {
         title: 'Task 3: Paginated Analytics API & Integration Test Suite',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Deliver indexed database aggregations, pagination endpoints, and full Vitest + Supertest integration coverage.',
         instructions:
@@ -480,7 +480,7 @@ Run Playwright browser journeys verifying login redirects, modal creation, error
     modules: [
       {
         title: 'API Architecture, Routing & Request Validation',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Structure maintainable Node.js + Express + TypeScript backends with clean separation of concerns.',
         outcomes: [
@@ -563,7 +563,7 @@ Check mongoose.Types.ObjectId.isValid(id) before database lookups so malformed U
       },
       {
         title: 'Authentication, Security Hardening & Audit Trails',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Protect APIs against brute force, unauthorized data exposure, and privilege escalation.',
         outcomes: [
@@ -637,7 +637,7 @@ Log actorId, role, action, resourceType, resourceId, and timestamp whenever admi
       },
       {
         title: 'Database Performance, Pagination & File Streaming',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Optimize queries with indexes and aggregations, implement clean pagination, and stream protected files.',
         outcomes: [
@@ -711,7 +711,7 @@ When sending SMTP emails or calling third-party APIs, check configuration upfron
       },
       {
         title: 'Testing, Observability & Production Operations',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Verify entire API suites with Supertest, instrument health endpoints, and manage serverless/container execution.',
         outcomes: [
@@ -789,8 +789,8 @@ Handle SIGTERM cleanly in conventional servers by stopping new connections and c
     category: 'Python Programming',
     level: 'Beginner',
     estimatedHours: 40,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['Python Programming', 'Python', 'Python Developer'],
     description:
       'Build clean, idiomatic Python applications covering core data structures, OOP, file & API automation, FastAPI/Flask web services, databases, and pytest quality suites.',
@@ -803,7 +803,7 @@ Handle SIGTERM cleanly in conventional servers by stopping new connections and c
     taskBlueprints: [
       {
         title: 'Task 1: Typed Python CLI Data Processor & File Automator',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Build a Python CLI tool using argparse, dataclasses, logging, and pathlib to clean and summarize structured CSV/JSON datasets.',
         instructions:
@@ -819,7 +819,7 @@ Handle SIGTERM cleanly in conventional servers by stopping new connections and c
       },
       {
         title: 'Task 2: FastAPI REST Service with Pydantic Validation',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Develop a modular FastAPI service with Pydantic models, structured CRUD endpoints, and interactive OpenAPI docs.',
         instructions:
@@ -835,7 +835,7 @@ Handle SIGTERM cleanly in conventional servers by stopping new connections and c
       },
       {
         title: 'Task 3: Full Pytest Suite & Automated Python Capstone',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Deliver an end-to-end Python automation or API service with comprehensive automated test coverage in pytest.',
         instructions:
@@ -853,7 +853,7 @@ Handle SIGTERM cleanly in conventional servers by stopping new connections and c
     modules: [
       {
         title: 'Python Core, Environments & Idiomatic Data Structures',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Write clean Python using virtual environments, built-in collections, comprehensions, and type hints.',
         outcomes: [
@@ -941,7 +941,7 @@ Configure Python's logging module with severity levels (INFO, WARNING, ERROR) ra
       },
       {
         title: 'Object-Oriented Python, Modules & Error Handling',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Design clean packages, custom domain exceptions, file-path portability (pathlib), and resilient external HTTP clients.',
         outcomes: [
@@ -1015,7 +1015,7 @@ Use argparse or Typer to support --input, --output, and --dry-run flags with cle
       },
       {
         title: 'Web APIs with FastAPI & Database Persistence',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Build fast, validated REST APIs in Python using FastAPI, Pydantic v2, and SQL/NoSQL drivers.',
         outcomes: [
@@ -1090,7 +1090,7 @@ Inject DB sessions per request via FastAPI Depends(get_db) so connections close 
       },
       {
         title: 'Automated Testing with Pytest & Code Quality Tooling',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Verify Python code automatically using pytest fixtures, mocking, Ruff linting, and CI checks.',
         outcomes: [
@@ -1168,8 +1168,8 @@ Run ruff check and ruff format before committing. Provide an up-to-date README s
     category: 'Java Programming',
     level: 'Intermediate',
     estimatedHours: 46,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['Java Programming', 'Java', 'Spring Boot', 'Java Developer'],
     description:
       'Master modern Java (OOP, Collections, Streams, Records, Concurrency), Maven/Gradle tooling, Spring Boot REST controllers, JPA/Hibernate persistence, security, and JUnit 5 testing.',
@@ -1182,7 +1182,7 @@ Run ruff check and ruff format before committing. Provide an up-to-date README s
     taskBlueprints: [
       {
         title: 'Task 1: OOP Domain Library & Java Streams Processor',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Implement an immutable record/class hierarchy using Collections, Generics, Optional, and Stream pipelines.',
         instructions:
@@ -1198,7 +1198,7 @@ Run ruff check and ruff format before committing. Provide an up-to-date README s
       },
       {
         title: 'Task 2: Spring Boot CRUD API with Bean Validation & @ControllerAdvice',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Build a Spring Boot service exposing validated REST DTOs backed by Spring Data JPA.',
         instructions:
@@ -1214,7 +1214,7 @@ Run ruff check and ruff format before committing. Provide an up-to-date README s
       },
       {
         title: 'Task 3: Secured Spring Boot Capstone with JUnit & Integration Tests',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Deliver a Spring Boot microservice featuring role-based security, relational queries, and automated tests.',
         instructions:
@@ -1232,7 +1232,7 @@ Run ruff check and ruff format before committing. Provide an up-to-date README s
     modules: [
       {
         title: 'Modern Java Core, SOLID OOP & Collections',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Build rock-solid Java fundamentals across interfaces, immutability, generics, and Collections.',
         outcomes: [
@@ -1306,7 +1306,7 @@ Use .stream().filter(...).map(...).toList() for clean transformations. Keep lamb
       },
       {
         title: 'Spring Boot Architecture, Dependency Injection & REST APIs',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Understand IoC containers, constructor injection, Bean Validation, and global exception handling.',
         outcomes: [
@@ -1377,7 +1377,7 @@ Instead of repeating try/catch in every controller, throw clear domain exception
       },
       {
         title: 'Spring Data JPA, Transactions & Relational Persistence',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Persist data safely with JPA entities, DTO projections, @Transactional boundaries, and schema migrations.',
         outcomes: [
@@ -1451,7 +1451,7 @@ In production, set spring.jpa.hibernate.ddl-auto=validate and manage schema evol
       },
       {
         title: 'Spring Security, JUnit 5 & Production Packaging',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Protect endpoints with stateless auth, write Mockito + JUnit 5 suites, and package Spring Boot cleanly.',
         outcomes: [

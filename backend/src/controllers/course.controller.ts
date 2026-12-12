@@ -176,7 +176,13 @@ export const createCourse = asyncHandler(async (req: Request, res: Response) => 
     isPublished,
   } = req.body;
 
-  const weeks = Number(durationWeeks) || parseDurationWeeks(internshipPeriodLabel) || 12;
+  const weeks =
+    durationWeeks !== undefined
+      ? Number(durationWeeks)
+      : (parseDurationWeeks(internshipPeriodLabel) ?? 16);
+  if (!Number.isFinite(weeks) || weeks < 1 || weeks > 16) {
+    throw new AppError(400, 'Course duration must be up to 16 weeks (1–16 weeks).', 'INVALID_DURATION');
+  }
   const course = await Course.create({
     title,
     code: String(code).toUpperCase(),
@@ -185,8 +191,8 @@ export const createCourse = asyncHandler(async (req: Request, res: Response) => 
     objectives: Array.isArray(objectives) ? objectives : [],
     level: level || 'Beginner',
     estimatedHours: Number(estimatedHours) || 10,
-    durationWeeks: weeks,
-    internshipPeriodLabel: internshipPeriodLabel || `${weeks} Weeks`,
+    durationWeeks: Math.round(weeks),
+    internshipPeriodLabel: internshipPeriodLabel || (Math.round(weeks) === 16 ? 'Up to 16 Weeks' : `${Math.round(weeks)} Weeks`),
     targetDomains: Array.isArray(targetDomains) && targetDomains.length > 0 ? targetDomains : [category],
     autoAssignOnInternCreate: Boolean(autoAssignOnInternCreate),
     taskBlueprints: Array.isArray(taskBlueprints) ? taskBlueprints : [],
@@ -209,6 +215,21 @@ export const createCourse = asyncHandler(async (req: Request, res: Response) => 
 export const updateCourse = asyncHandler(async (req: Request, res: Response) => {
   const courseId = ensureValidObjectId(req.params.id, 'courseId');
   const payload = { ...req.body };
+  if (payload.durationWeeks !== undefined || payload.internshipPeriodLabel !== undefined) {
+    const updatedWeeks =
+      payload.durationWeeks !== undefined
+        ? Number(payload.durationWeeks)
+        : parseDurationWeeks(payload.internshipPeriodLabel);
+    if (
+      updatedWeeks !== null &&
+      (!Number.isFinite(updatedWeeks) || updatedWeeks < 1 || updatedWeeks > 16)
+    ) {
+      throw new AppError(400, 'Course duration must be up to 16 weeks (1–16 weeks).', 'INVALID_DURATION');
+    }
+    if (updatedWeeks !== null) {
+      payload.durationWeeks = Math.round(updatedWeeks);
+    }
+  }
   if (payload.isPublished === true) {
     payload.publishedAt = new Date();
   }

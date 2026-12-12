@@ -68,8 +68,8 @@ export const AdminCoursesPage: React.FC = () => {
     objectivesText: '',
     level: 'Intermediate',
     estimatedHours: 40,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomainsText: 'Full Stack Web Development',
     autoAssignOnInternCreate: true,
     isPublished: true,
@@ -94,7 +94,7 @@ export const AdminCoursesPage: React.FC = () => {
     return (coursesData?.data || []).filter((c) => {
       if (categoryFilter !== 'ALL' && c.category !== categoryFilter) return false;
       if (periodFilter !== 'ALL') {
-        const label = c.internshipPeriodLabel || `${c.durationWeeks || 12} Weeks`;
+        const label = c.internshipPeriodLabel || `${c.durationWeeks || 16} Weeks`;
         if (!label.toLowerCase().includes(periodFilter.toLowerCase())) return false;
       }
       if (searchFilter.trim()) {
@@ -351,7 +351,7 @@ export const AdminCoursesPage: React.FC = () => {
                   <span className="text-[#475569]">•</span>
                   <span className="inline-flex items-center gap-1 text-[#C7CED9]">
                     <CalendarClock className="h-3.5 w-3.5 text-[#8BB5FF]" />
-                    {c.internshipPeriodLabel || `${c.durationWeeks || 12} Weeks`}
+                    {c.internshipPeriodLabel || `${c.durationWeeks || 16} Weeks`}
                   </span>
                   <span className="text-[#475569]">•</span>
                   <span className="text-[#9CA3AF]">{c.estimatedHours} hrs</span>
@@ -503,7 +503,7 @@ export const AdminCoursesPage: React.FC = () => {
                   setForm({
                     ...form,
                     durationWeeks: weeks,
-                    internshipPeriodLabel: `${weeks} Weeks`,
+                    internshipPeriodLabel: weeks === 16 ? 'Up to 16 Weeks' : `${weeks} Weeks`,
                   });
                 }}
               >
@@ -1080,7 +1080,7 @@ export const AdminCourseDetailPage: React.FC = () => {
 
       <PageHeader
         title={course.title}
-        subtitle={`${course.code} • ${course.category} • ${course.internshipPeriodLabel || `${course.durationWeeks || 12} Weeks`} • ${course.level}`}
+        subtitle={`${course.code} • ${course.category} • ${course.internshipPeriodLabel || `${course.durationWeeks || 16} Weeks`} • ${course.level}`}
         actions={
           <>
             <button type="button" onClick={() => setModOpen(true)} className="btn-secondary text-xs">
@@ -1116,7 +1116,7 @@ export const AdminCourseDetailPage: React.FC = () => {
           <div>
             <p className="text-xs text-[#9CA3AF]">Internship Period</p>
             <p className="mt-0.5 font-heading text-base font-bold text-white">
-              {course.internshipPeriodLabel || `${course.durationWeeks || 12} Weeks`}
+              {course.internshipPeriodLabel || `${course.durationWeeks || 16} Weeks`}
             </p>
           </div>
           <div>

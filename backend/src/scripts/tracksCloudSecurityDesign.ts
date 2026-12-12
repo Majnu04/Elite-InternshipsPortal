@@ -7,8 +7,8 @@ export const CLOUD_SECURITY_DESIGN_COURSES: CourseSeed[] = [
     category: 'Cloud Computing (Microsoft Azure)',
     level: 'Intermediate',
     estimatedHours: 44,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['Cloud Computing (Microsoft Azure)', 'Microsoft Azure', 'Azure', 'Cloud Computing'],
     description:
       'Build real cloud solutions on Microsoft Azure covering Resource Groups, Entra ID (RBAC), Virtual Networks, App Service, Azure Functions, Azure Storage/Databases, Bicep IaC, and Azure Monitor.',
@@ -21,7 +21,7 @@ export const CLOUD_SECURITY_DESIGN_COURSES: CourseSeed[] = [
     taskBlueprints: [
       {
         title: 'Task 1: Azure Resource Governance, RBAC & VNet Topology Plan',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Design an Azure Landing Zone plan using Resource Groups, naming/tagging standards, RBAC roles, and VNet NSG rules.',
         instructions:
@@ -37,7 +37,7 @@ export const CLOUD_SECURITY_DESIGN_COURSES: CourseSeed[] = [
       },
       {
         title: 'Task 2: Bicep / Azure CLI Web App + Key Vault Integration',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Author an Azure Bicep template deploying an App Service + Storage Account using Managed Identity + Key Vault.',
         instructions:
@@ -53,7 +53,7 @@ export const CLOUD_SECURITY_DESIGN_COURSES: CourseSeed[] = [
       },
       {
         title: 'Task 3: Production Azure Deployment & Cost/Alert Capstone',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Deliver an automated Azure deployment workflow (GitHub Actions OIDC -> Azure) with Application Insights telemetry and budget alerts.',
         instructions:
@@ -71,7 +71,7 @@ export const CLOUD_SECURITY_DESIGN_COURSES: CourseSeed[] = [
     modules: [
       {
         title: 'Azure Core Hierarchy, Entra ID RBAC & Managed Identities',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Master Azure Subscriptions, Resource Groups, Tags, Least-Privilege RBAC, and passwordless Managed Identities.',
         outcomes: [
@@ -142,7 +142,7 @@ Instead of pasting a Key Vault secret or Storage account key into App Settings, 
       },
       {
         title: 'Azure Networking: VNets, Subnets, NSGs & Private Endpoints',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Segment Azure workloads securely with Virtual Networks, Network Security Groups, and Private Link.',
         outcomes: [
@@ -210,7 +210,7 @@ An Azure Private Endpoint assigns a private VNet IP to PaaS services like Azure 
       },
       {
         title: 'Azure Compute & Data Services: App Service, Functions & Storage',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Pick optimal Azure PaaS services and build scalable event-driven backends with lifecycle storage rules.',
         outcomes: [
@@ -271,7 +271,7 @@ An Azure Private Endpoint assigns a private VNet IP to PaaS services like Azure 
       },
       {
         title: 'Azure Bicep IaC, Observability & FinOps Cost Governance',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Automate reproducible Azure deployments with Bicep + OIDC, instrument Application Insights, and enforce budgets.',
         outcomes: [
@@ -341,8 +341,8 @@ Connect Application Insights for end-to-end distributed traces, dependency timin
     category: 'DevOps & CI/CD',
     level: 'Intermediate',
     estimatedHours: 44,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['DevOps & CI/CD', 'DevOps', 'CI/CD', 'Site Reliability Engineering'],
     description:
       'Automate software delivery pipelines with Git workflows, GitHub Actions CI/CD, multi-stage Docker containers, Nginx reverse proxies, Infrastructure as Code, and SRE observability.',
@@ -355,7 +355,7 @@ Connect Application Insights for end-to-end distributed traces, dependency timin
     taskBlueprints: [
       {
         title: 'Task 1: Multi-Job GitHub Actions CI Quality Gate',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Create a CI workflow running dependency caching, TypeScript/lint checks, automated tests, and dependency vulnerability audits on every PR.',
         instructions:
@@ -371,7 +371,7 @@ Connect Application Insights for end-to-end distributed traces, dependency timin
       },
       {
         title: 'Task 2: Dockerized App + Nginx Reverse Proxy Stack',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Configure Nginx to terminate TLS / route /api traffic cleanly to containerized backend services with healthchecks.',
         instructions:
@@ -387,7 +387,7 @@ Connect Application Insights for end-to-end distributed traces, dependency timin
       },
       {
         title: 'Task 3: Full Automated CD Pipeline & Rollback Capstone',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Deliver an automated Continuous Deployment pipeline with staging smoke tests, production promotion, and documented rollback workflow.',
         instructions:
@@ -405,7 +405,7 @@ Connect Application Insights for end-to-end distributed traces, dependency timin
     modules: [
       {
         title: 'Git Workflows & Continuous Integration Pipelines',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Automate build, lint, test, and security gates cleanly on every Pull Request.',
         outcomes: [
@@ -473,7 +473,7 @@ Pin third-party GitHub Actions to major tags or commit SHAs, minimize GITHUB_TOK
       },
       {
         title: 'Containers, Reverse Proxies & Service Networking',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Package apps into hardened Docker images and route production HTTP traffic safely through Nginx.',
         outcomes: [
@@ -543,7 +543,7 @@ Configure Nginx upstream proxy_pass cleanly with proxy_set_header Host $host and
       },
       {
         title: 'Continuous Delivery, Immutable Artifacts & Rollbacks',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Deploy safely with immutable SHA artifacts, smoke tests, and instant rollback capability.',
         outcomes: [
@@ -611,7 +611,7 @@ Never share a single JWT_SECRET or MongoDB URI across dev, staging, and producti
       },
       {
         title: 'Observability, Alerting & Blameless Post-Mortems',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Instrument Four Golden Signals, structured JSON logging, and calm engineering incident response.',
         outcomes: [
@@ -686,8 +686,8 @@ During live incidents: mitigate user impact quickly (roll back deploy, toggle ki
     category: 'Software Testing & Automation',
     level: 'Beginner',
     estimatedHours: 40,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['Software Testing & Automation', 'Software Testing', 'QA', 'Automation Testing'],
     description:
       'Master QA engineering from test planning, boundary-value analysis, and API contract testing to Playwright E2E browser automation, accessibility audits, and CI test pipelines.',
@@ -700,7 +700,7 @@ During live incidents: mitigate user impact quickly (roll back deploy, toggle ki
     taskBlueprints: [
       {
         title: 'Task 1: Test Strategy, Bug Matrix & Boundary Case Suite',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Produce a structured QA test plan covering happy paths, negative validations, and role permissions with reproducible defect reports.',
         instructions:
@@ -716,7 +716,7 @@ During live incidents: mitigate user impact quickly (roll back deploy, toggle ki
       },
       {
         title: 'Task 2: Automated API Regression & Auth Boundary Suite',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Write automated API tests verifying HTTP status codes, schema payloads, 401/403 security guards, and edge inputs.',
         instructions:
@@ -732,7 +732,7 @@ During live incidents: mitigate user impact quickly (roll back deploy, toggle ki
       },
       {
         title: 'Task 3: Playwright E2E Automation Capstone (POM + CI)',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Build an automated browser test suite using Playwright Page Objects running across desktop & mobile viewports in CI.',
         instructions:
@@ -750,7 +750,7 @@ During live incidents: mitigate user impact quickly (roll back deploy, toggle ki
     modules: [
       {
         title: 'QA Foundations, Test Design & Defect Reporting',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Design high-yield test cases using Equivalence Partitioning, Boundary Values, and Decision Tables.',
         outcomes: [
@@ -818,7 +818,7 @@ Include: Summary, Environment/URL, Preconditions (User role), Exact Step-by-Step
       },
       {
         title: 'API Testing, Contract Checks & Security Verification',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Verify REST APIs thoroughly for status codes, schema guarantees, negative inputs, and 401/403 security.',
         outcomes: [
@@ -886,7 +886,7 @@ Each test suite should provision its own test fixtures against an isolated test 
       },
       {
         title: 'Browser E2E Automation with Playwright',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Write reliable, non-flaky browser tests with user-facing locators, auto-waiting assertions, and Page Objects.',
         outcomes: [
@@ -954,7 +954,7 @@ Encapsulate repeated login/navigation selectors in clean helper classes so if a 
       },
       {
         title: 'Accessibility QA, Performance Smoke & CI Reporting',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Automate accessibility checks, trace debugging, and PR quality gates cleanly in CI.',
         outcomes: [
@@ -1029,8 +1029,8 @@ Run fast non-destructive verification after every production deploy: /api/health
     category: 'UI/UX Design',
     level: 'Beginner',
     estimatedHours: 40,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['UI/UX Design', 'UI/UX', 'Product Design', 'Figma'],
     description:
       'Design intuitive, high-craft digital products covering user research, information architecture, wireframing, Figma auto-layout design systems, WCAG contrast accessibility, and developer handoff.',
@@ -1043,7 +1043,7 @@ Run fast non-destructive verification after every production deploy: /api/health
     taskBlueprints: [
       {
         title: 'Task 1: User Research Brief, Personas & Low-Fi Wireframes',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Map user journeys, friction points, and clean low-fidelity wireframes for a SaaS onboarding & dashboard flow.',
         instructions:
@@ -1059,7 +1059,7 @@ Run fast non-destructive verification after every production deploy: /api/health
       },
       {
         title: 'Task 2: Scalable Figma Component Library & Design Tokens',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Build an Auto-Layout Figma design system featuring typography scale, semantic color variables, buttons, inputs, and states.',
         instructions:
@@ -1075,7 +1075,7 @@ Run fast non-destructive verification after every production deploy: /api/health
       },
       {
         title: 'Task 3: High-Fidelity Interactive Prototype & Handoff Capstone',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Deliver an end-to-end clickable Figma prototype validated with >=3 usability test notes and clean developer specs.',
         instructions:
@@ -1093,7 +1093,7 @@ Run fast non-destructive verification after every production deploy: /api/health
     modules: [
       {
         title: 'UX Research, Information Architecture & Wireframing',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Understand user needs before pushing pixels and organize complex portals effortlessly.',
         outcomes: [
@@ -1164,7 +1164,7 @@ A student opening a portal wants 3 answers immediately: What should I learn next
       },
       {
         title: 'Visual Hierarchy, Typography & Accessible Color Systems',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Apply 8pt spacing rhythm, legible typography scales, and WCAG AA contrast compliance.',
         outcomes: [
@@ -1228,7 +1228,7 @@ Verify >=4.5:1 text contrast (WCAG AA) for body labels and >=3:1 for large headi
       },
       {
         title: 'Figma Design Systems: Components, Variants & Auto Layout',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Construct responsive reusable Figma libraries with semantic variables and interactive component variants.',
         outcomes: [
@@ -1291,7 +1291,7 @@ Name variables semantically (bg-surface, text-muted, border-subtle, accent-prima
       },
       {
         title: 'Usability Testing & Developer Handoff',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Test clickable prototypes with real users objectively and deliver crystal-clear engineering specs.',
         outcomes: [
@@ -1366,8 +1366,8 @@ Group finalized flows on clearly labeled Figma pages ("01 Final Flows", "02 Comp
     category: 'Cybersecurity',
     level: 'Intermediate',
     estimatedHours: 44,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['Cybersecurity', 'Cyber Security', 'Security', 'InfoSec', 'AppSec'],
     description:
       'Learn defensive & application security fundamentals covering CIA triad, OWASP Top 10 web vulnerabilities, secure auth/session architecture, network hardening, DevSecOps, and incident triage.',
@@ -1380,7 +1380,7 @@ Group finalized flows on clearly labeled Figma pages ("01 Final Flows", "02 Comp
     taskBlueprints: [
       {
         title: 'Task 1: OWASP Top 10 Vulnerability Audit & Threat Model',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Perform a defensive threat model and code audit identifying IDOR, missing rate-limits, and input sanitization gaps.',
         instructions:
@@ -1396,7 +1396,7 @@ Group finalized flows on clearly labeled Figma pages ("01 Final Flows", "02 Comp
       },
       {
         title: 'Task 2: Hardening Headers, CSP & Secure Session Implementation',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Implement strict Helmet/CSP headers, secure HTTP-only cookie options, bcrypt hashing, and secret-hygiene checks.',
         instructions:
@@ -1412,7 +1412,7 @@ Group finalized flows on clearly labeled Figma pages ("01 Final Flows", "02 Comp
       },
       {
         title: 'Task 3: Incident Triage Playbook & Security Review Capstone',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Analyze simulated audit/access logs to reconstruct a credential-stuffing or unauthorized-access incident and author a containment runbook.',
         instructions:
@@ -1430,7 +1430,7 @@ Group finalized flows on clearly labeled Figma pages ("01 Final Flows", "02 Comp
     modules: [
       {
         title: 'Security Foundations, Threat Modeling & Trust Boundaries',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Think systematically about attackers, CIA triad guarantees, STRIDE threats, and defense in depth.',
         outcomes: [
@@ -1497,7 +1497,7 @@ Group finalized flows on clearly labeled Figma pages ("01 Final Flows", "02 Comp
       },
       {
         title: 'OWASP Top 10 Application Vulnerabilities & Fixes',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Understand and prevent Broken Access Control, Injection, XSS, CSRF, and SSRF in real code.',
         outcomes: [
@@ -1580,7 +1580,7 @@ Never concatenate untrusted strings into SQL, MongoDB $where/raw objects, or she
       },
       {
         title: 'Auth, Cryptography, Transport & Browser Headers',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Configure secure password hashing, JWT hygiene, CORS restrictions, CSP, and HSTS cleanly.',
         outcomes: [
@@ -1650,7 +1650,7 @@ Configure HSTS to enforce HTTPS, X-Content-Type-Options: nosniff, frame-ancestor
       },
       {
         title: 'DevSecOps, Secret Scanning & Incident Triage',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Prevent secret leaks in Git, audit third-party packages, and investigate suspicious logs calmly.',
         outcomes: [

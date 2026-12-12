@@ -25,6 +25,5 @@ export const INTERNSHIP_PERIOD_OPTIONS = [
   { label: '4 Weeks (1 Month)', weeks: 4, value: '4 Weeks' },
   { label: '8 Weeks (2 Months)', weeks: 8, value: '8 Weeks' },
   { label: '12 Weeks (3 Months)', weeks: 12, value: '12 Weeks' },
-  { label: '16 Weeks (4 Months)', weeks: 16, value: '16 Weeks' },
-  { label: '24 Weeks (6 Months)', weeks: 24, value: '24 Weeks' },
+  { label: '16 Weeks (Up to 16 Weeks / 4 Months)', weeks: 16, value: '16 Weeks' },
 ] as const;

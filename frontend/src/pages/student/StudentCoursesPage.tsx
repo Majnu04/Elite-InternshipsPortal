@@ -203,7 +203,7 @@ export const StudentCoursesPage: React.FC = () => {
                   <span>•</span>
                   <span className="inline-flex items-center gap-1">
                     <CalendarClock className="h-3.5 w-3.5 text-[#8BB5FF]" />
-                    {c.internshipPeriodLabel || `${c.durationWeeks || 12} Weeks`}
+                    {c.internshipPeriodLabel || `${c.durationWeeks || 16} Weeks`}
                   </span>
                   <span>•</span>
                   <span>{c.estimatedHours} hrs</span>
@@ -414,7 +414,7 @@ export const StudentCoursePlayerPage: React.FC = () => {
 
       <PageHeader
         title={course.title}
-        subtitle={`${course.code} • ${course.category} • Internship Track: ${course.internshipPeriodLabel || `${course.durationWeeks || 12} Weeks`} • ${course.level}`}
+        subtitle={`${course.code} • ${course.category} • Internship Track: ${course.internshipPeriodLabel || `${course.durationWeeks || 16} Weeks`} • ${course.level}`}
         actions={
           nextIncompleteLesson && nextIncompleteLesson._id !== activeLesson?._id ? (
             <button

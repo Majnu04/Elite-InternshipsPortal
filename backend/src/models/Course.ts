@@ -95,14 +95,14 @@ const courseSchema = new Schema<ICourse>(
     },
     durationWeeks: {
       type: Number,
-      default: 12,
+      default: 16,
       min: 1,
-      max: 104,
+      max: 16,
       index: true,
     },
     internshipPeriodLabel: {
       type: String,
-      default: '12 Weeks',
+      default: 'Up to 16 Weeks',
       trim: true,
     },
     targetDomains: {

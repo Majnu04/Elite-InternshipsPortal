@@ -20,11 +20,11 @@ const COURSE_CATALOG: CourseSeed[] = [
     category: 'Full Stack Web Development',
     level: 'Intermediate',
     estimatedHours: 48,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['Full Stack Web Development', 'Full Stack Development', 'Full Stack', 'Web Development', 'React', 'Node.js'],
     description:
-      'Step-by-step production Full Stack Engineering track covering TypeScript, React UI systems, Express REST APIs, MongoDB schema design, JWT authentication, and cloud deployment across a structured 12-week internship lifecycle.',
+      'Step-by-step production Full Stack Engineering track covering TypeScript, React UI systems, Express REST APIs, MongoDB schema design, JWT authentication, and cloud deployment across a structured up-to-16-week internship lifecycle.',
     objectives: [
       'Design modular, accessible React + TypeScript interfaces with Tailwind CSS and state management',
       'Architect secure Node.js + Express REST APIs with Zod validation and role-based access control',
@@ -34,7 +34,7 @@ const COURSE_CATALOG: CourseSeed[] = [
     taskBlueprints: [
       {
         title: 'Task 1: Responsive Frontend Dashboard & Form Validation',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Build a responsive React + TypeScript interface with reusable cards, modal forms, Zod validation, and clean loading/empty/error states.',
         instructions:
@@ -51,7 +51,7 @@ const COURSE_CATALOG: CourseSeed[] = [
       },
       {
         title: 'Task 2: Secure Express + MongoDB REST API Service',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Develop a role-protected Node.js + Express REST API backed by MongoDB Atlas/local Mongoose schemas, bcrypt password hashing, and JWT auth.',
         instructions:
@@ -68,7 +68,7 @@ const COURSE_CATALOG: CourseSeed[] = [
       },
       {
         title: 'Task 3: Full Stack Capstone & Production Deployment',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Integrate your React frontend and Express API end-to-end, write automated verification tests, and deploy live with health checks.',
         instructions:
@@ -87,7 +87,7 @@ const COURSE_CATALOG: CourseSeed[] = [
     modules: [
       {
         title: 'Modern Frontend Architecture with React & TypeScript',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Master semantic UI composition, TypeScript interfaces, React hooks, and data-fetching patterns with TanStack Query.',
         outcomes: [
@@ -212,7 +212,7 @@ Use useState for local form inputs and modals, and use TanStack Query (useQuery 
       },
       {
         title: 'Backend Engineering with Node.js, Express & TypeScript',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Build maintainable REST APIs with modular routing, centralized async error handling, JWT sessions, and security middleware.',
         outcomes: [
@@ -315,7 +315,7 @@ Wrap async controllers with asyncHandler so rejected promises automatically forw
       },
       {
         title: 'MongoDB Data Modeling, GridFS & Progress Analytics',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Design scalable Mongoose schemas, indexes, aggregation pipelines, and file storage patterns.',
         outcomes: [
@@ -408,7 +408,7 @@ Store generated offer letters, certificates, and student upload files in GridFS 
       },
       {
         title: 'Testing, CI/CD & Production Deployment',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Verify entire user journeys with Vitest + Supertest and deploy multi-service applications cleanly.',
         outcomes: [
@@ -490,8 +490,8 @@ Route /api/* requests to the backend Express service and /* routes to the SPA fr
     category: 'Data Engineering',
     level: 'Intermediate',
     estimatedHours: 46,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['Data Engineering', 'Data Engineer', 'Data Analytics', 'ETL', 'Big Data', 'Databases'],
     description:
       'Hands-on Data Engineering curriculum guiding interns from dimensional SQL modeling and Python ETL pipelines to Apache Spark transformations, data quality validation, and orchestrated cloud warehouses.',
@@ -504,7 +504,7 @@ Route /api/* requests to the backend Express service and /* routes to the SPA fr
     taskBlueprints: [
       {
         title: 'Task 1: E-Commerce Star Schema & Analytical SQL Queries',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Transform raw transactional order CSV tables into a clean Dimensional Star Schema (fact_orders, dim_customers, dim_products, dim_date) with window-function analytics.',
         instructions:
@@ -520,7 +520,7 @@ Route /api/* requests to the backend Express service and /* routes to the SPA fr
       },
       {
         title: 'Task 2: Idempotent Python ETL Pipeline with Data Quality Gates',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Build a Python pipeline that extracts raw JSON/CSV feeds, validates schemas, deduplicates records, writes partitioned Parquet outputs, and logs metrics.',
         instructions:
@@ -536,7 +536,7 @@ Route /api/* requests to the backend Express service and /* routes to the SPA fr
       },
       {
         title: 'Task 3: Orchestrated Medallion Lakehouse Capstone',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Architect an end-to-end Bronze -> Silver -> Gold pipeline orchestrated with Airflow or Prefect + PySpark/DuckDB powering KPI summary marts.',
         instructions:
@@ -554,7 +554,7 @@ Route /api/* requests to the backend Express service and /* routes to the SPA fr
     modules: [
       {
         title: 'SQL Mastery & Dimensional Data Modeling',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Understand OLTP vs OLAP workloads, Star Schema modeling, Slowly Changing Dimensions, and analytical SQL.',
         outcomes: [
@@ -667,7 +667,7 @@ Inspect sequential scans vs index scans, join strategies (hash vs nested loop), 
       },
       {
         title: 'Python ETL Pipelines, File Formats & Data Quality',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Build resilient ingestion scripts using Python, Pandas/Polars, Parquet, and explicit quality assertions.',
         outcomes: [
@@ -762,7 +762,7 @@ For critical schema breaks (missing required columns), fail loudly and alert. Fo
       },
       {
         title: 'Distributed Processing with PySpark & Lakehouse Design',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Scale transformations past single-machine RAM with Spark partitioning, shuffles, and Bronze-Silver-Gold layers.',
         outcomes: [
@@ -849,7 +849,7 @@ Business-ready aggregate tables tailored for analytics dashboards, ML feature st
       },
       {
         title: 'Workflow Orchestration, Airflow DAGs & Cloud Warehouses',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Schedule reliable multi-step pipelines with retries, backfills, alerting, and warehouse cost governance.',
         outcomes: [
@@ -932,8 +932,8 @@ Track four signals on every run: row counts in vs out, execution duration, schem
     category: 'Cloud Engineering',
     level: 'Intermediate',
     estimatedHours: 44,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['Cloud Engineering', 'Cloud Engineer', 'Cloud Computing', 'DevOps', 'AWS', 'Microsoft Azure'],
     description:
       'Comprehensive Cloud Engineering internship track covering Linux & networking fundamentals, cloud IAM & VPC security, Docker containers, Kubernetes orchestration, Terraform Infrastructure as Code, and CI/CD automation.',
@@ -946,7 +946,7 @@ Track four signals on every run: row counts in vs out, execution duration, schem
     taskBlueprints: [
       {
         title: 'Task 1: VPC Network Blueprint & Least-Privilege IAM Policy Pack',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Design a secure multi-tier cloud network architecture (public/private subnets, NAT, security groups) paired with JSON least-privilege IAM policies.',
         instructions:
@@ -962,7 +962,7 @@ Track four signals on every run: row counts in vs out, execution duration, schem
       },
       {
         title: 'Task 2: Multi-Stage Docker Containerization & Compose Stack',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Write optimized multi-stage Dockerfiles for a web app + API + healthchecks, running securely as non-root users via Docker Compose.',
         instructions:
@@ -978,7 +978,7 @@ Track four signals on every run: row counts in vs out, execution duration, schem
       },
       {
         title: 'Task 3: Terraform IaC Stack & GitHub Actions CI/CD Capstone',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Provision modular cloud resources via Terraform (variables, remote state config, outputs) integrated with an automated CI pipeline.',
         instructions:
@@ -996,7 +996,7 @@ Track four signals on every run: row counts in vs out, execution duration, schem
     modules: [
       {
         title: 'Linux, Cloud Networking, DNS & TLS Foundations',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Build solid infrastructure intuition across Linux processes, CIDR networking, VPC subnets, DNS records, and HTTPS/TLS.',
         outcomes: [
@@ -1082,7 +1082,7 @@ Understand A, AAAA, CNAME, and TXT verification records, and why end-to-end TLS 
       },
       {
         title: 'Cloud Identity (IAM), Compute, Storage & Secrets Security',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Master IAM roles, least-privilege policies, object storage security, compute autoscaling, and secret managers.',
         outcomes: [
@@ -1166,7 +1166,7 @@ Block public bucket ACLs by default, enable server-side encryption (SSE), and co
       },
       {
         title: 'Docker Containers & Kubernetes Orchestration',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Build secure, minimal Docker containers and understand Kubernetes Pods, Deployments, Services, and Probes.',
         outcomes: [
@@ -1255,7 +1255,7 @@ Copy package.json and package-lock.json BEFORE copying application source code s
       },
       {
         title: 'Terraform Infrastructure as Code, CI/CD & Observability',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Manage cloud resources declaratively with Terraform, automate deployments in GitHub Actions, and instrument logs & metrics.',
         outcomes: [
@@ -1457,6 +1457,11 @@ export async function runSeedCourses(ownerUserId?: mongoose.Types.ObjectId) {
         tasks: seed.taskBlueprints.length,
       };
     })
+  );
+
+  await Course.updateMany(
+    { durationWeeks: { $gt: 16 } },
+    { $set: { durationWeeks: 16, internshipPeriodLabel: 'Up to 16 Weeks' } }
   );
 
   // Assign matching published courses & period-scaled tasks to all existing active interns

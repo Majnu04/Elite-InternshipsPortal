@@ -295,6 +295,18 @@ describe('Elite CareerHub - Full End-to-End Integration Suite', () => {
   });
 
   it('10, 11, 12 & 16. Course creation, assignment, lesson completion, quiz, and real progress calculations', async () => {
+    const overMaxCourse = await request(app)
+      .post('/api/courses')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        title: 'Over Cap Course',
+        code: 'EDS-CAP-99',
+        category: 'Node.js',
+        description: 'Should reject courses exceeding 16 weeks.',
+        durationWeeks: 24,
+      });
+    expect(overMaxCourse.status).toBe(400);
+
     const cRes = await request(app)
       .post('/api/courses')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -303,9 +315,11 @@ describe('Elite CareerHub - Full End-to-End Integration Suite', () => {
         code: 'EDS-TS-101',
         category: 'Node.js',
         description: 'Build modular production APIs.',
+        durationWeeks: 16,
         isPublished: true,
       });
     expect(cRes.status).toBe(201);
+    expect(cRes.body.data.durationWeeks).toBe(16);
     courseId = cRes.body.data._id;
 
     const mRes = await request(app)

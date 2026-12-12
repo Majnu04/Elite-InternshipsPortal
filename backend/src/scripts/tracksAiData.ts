@@ -7,8 +7,8 @@ export const AI_DATA_TRACK_COURSES: CourseSeed[] = [
     category: 'Artificial Intelligence (AI)',
     level: 'Intermediate',
     estimatedHours: 46,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['Artificial Intelligence (AI)', 'Artificial Intelligence', 'AI', 'Generative AI', 'GenAI'],
     description:
       'Learn foundational AI algorithms, search & reasoning, NLP/embeddings, prompt engineering, Retrieval-Augmented Generation (RAG), tool-calling agents, and systematic AI evaluation.',
@@ -21,7 +21,7 @@ export const AI_DATA_TRACK_COURSES: CourseSeed[] = [
     taskBlueprints: [
       {
         title: 'Task 1: Heuristic Search & Constraint Problem Solver',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Implement A* / BFS / CSP problem-solving utilities in Python with clear state-space comparison and benchmarking.',
         instructions:
@@ -37,7 +37,7 @@ export const AI_DATA_TRACK_COURSES: CourseSeed[] = [
       },
       {
         title: 'Task 2: Document Q&A RAG Pipeline with Source Citations',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Build a retrieval pipeline chunking docs, indexing vector embeddings, and returning grounded answers with citations.',
         instructions:
@@ -53,7 +53,7 @@ export const AI_DATA_TRACK_COURSES: CourseSeed[] = [
       },
       {
         title: 'Task 3: Evaluated AI Assistant / Agent Capstone',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Deliver an AI tool-calling workflow paired with an automated evaluation dataset measuring accuracy and safety.',
         instructions:
@@ -71,7 +71,7 @@ export const AI_DATA_TRACK_COURSES: CourseSeed[] = [
     modules: [
       {
         title: 'Classical AI Foundations: Search, Planning & Heuristics',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Master state-space modeling, BFS/DFS, A* search, and constraint satisfaction before jumping into neural AI.',
         outcomes: [
@@ -141,7 +141,7 @@ A heuristic h(n) is admissible if it NEVER overestimates the true remaining cost
       },
       {
         title: 'NLP, Embeddings & Large Language Model Mechanics',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Understand tokenization, transformer attention, vector embeddings, and structured prompt engineering.',
         outcomes: [
@@ -215,7 +215,7 @@ Pure vector search can miss exact error codes or part IDs ("EDS-FS-101"), wherea
       },
       {
         title: 'Retrieval-Augmented Generation (RAG) & Tool-Calling Agents',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Ground AI assistants on authoritative documents and connect validated server tools safely.',
         outcomes: [
@@ -289,7 +289,7 @@ Always enforce maximum iteration limits, read-only vs write confirmation gates f
       },
       {
         title: 'AI Evaluation, Cost Optimization & Production Readiness',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Build automated evaluation suites, monitor hallucination rates, and keep token/latency budgets predictable.',
         outcomes: [
@@ -367,8 +367,8 @@ Stream tokens over Server-Sent Events (SSE) for responsive chat UIs. Route light
     category: 'Machine Learning (ML)',
     level: 'Intermediate',
     estimatedHours: 46,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['Machine Learning (ML)', 'Machine Learning', 'ML', 'MLOps'],
     description:
       'End-to-end Machine Learning training covering data preprocessing, feature engineering, supervised & unsupervised models in scikit-learn, hyperparameter tuning, cross-validation, explainability, and model serving.',
@@ -381,7 +381,7 @@ Stream tokens over Server-Sent Events (SSE) for responsive chat UIs. Route light
     taskBlueprints: [
       {
         title: 'Task 1: Exploratory Analysis & Leakage-Free Preprocessing Pipeline',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Build a clean scikit-learn ColumnTransformer pipeline handling missing values, scaling, and categorical encoding without data leakage.',
         instructions:
@@ -397,7 +397,7 @@ Stream tokens over Server-Sent Events (SSE) for responsive chat UIs. Route light
       },
       {
         title: 'Task 2: Model Benchmarking, Cross-Validation & Error Analysis',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Compare baseline linear models against Random Forest / Gradient Boosting using k-fold CV and appropriate business metrics.',
         instructions:
@@ -413,7 +413,7 @@ Stream tokens over Server-Sent Events (SSE) for responsive chat UIs. Route light
       },
       {
         title: 'Task 3: Reproducible Model Inference API Capstone',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Serialize a complete preprocessing + model pipeline and serve live predictions through a validated FastAPI service.',
         instructions:
@@ -431,7 +431,7 @@ Stream tokens over Server-Sent Events (SSE) for responsive chat UIs. Route light
     modules: [
       {
         title: 'Data Preparation, Feature Engineering & Leakage Prevention',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Build sound preprocessing pipelines using Pandas, NumPy, and scikit-learn ColumnTransformer.',
         outcomes: [
@@ -516,7 +516,7 @@ Configure OneHotEncoder(handle_unknown="ignore") so unseen categories arriving l
       },
       {
         title: 'Supervised Learning: Linear Models, Trees & Ensembles',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Understand bias-variance tradeoff, regularization (L1/L2), Random Forests, and Gradient Boosting.',
         outcomes: [
@@ -588,7 +588,7 @@ Regularization penalizes oversized weights to curb overfitting on correlated or 
       },
       {
         title: 'Model Evaluation, Cross-Validation & Unsupervised Learning',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Pick honest metrics for imbalanced classes, tune hyperparameters safely, and discover clusters with K-Means/PCA.',
         outcomes: [
@@ -659,7 +659,7 @@ Always standardize numeric features before running K-Means or PCA; otherwise fea
       },
       {
         title: 'Explainability, Model Serving & Production Monitoring',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Explain model predictions cleanly, serve pipelines over FastAPI, and monitor data drift.',
         outcomes: [
@@ -734,8 +734,8 @@ Monitor feature distributions (Data Drift — e.g. user age/region shifts) and l
     category: 'Data Science & Analytics',
     level: 'Beginner',
     estimatedHours: 42,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['Data Science & Analytics', 'Data Science', 'Data Analytics', 'Business Analytics'],
     description:
       'Turn raw business datasets into clear decisions using Python Pandas/NumPy, SQL cohort & funnel analytics, probability & A/B hypothesis testing, and executive KPI storytelling.',
@@ -748,7 +748,7 @@ Monitor feature distributions (Data Drift — e.g. user age/region shifts) and l
     taskBlueprints: [
       {
         title: 'Task 1: Dataset Audit, Cleaning & Exploratory Insights Report',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Clean a multi-table business dataset in Python Pandas and surface 5 quantified analytical findings.',
         instructions:
@@ -764,7 +764,7 @@ Monitor feature distributions (Data Drift — e.g. user age/region shifts) and l
       },
       {
         title: 'Task 2: SQL Funnel & Cohort Retention Analysis + A/B Evaluation',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Analyze user conversion funnels in SQL and evaluate an A/B experiment using p-values, power, and practical lift.',
         instructions:
@@ -780,7 +780,7 @@ Monitor feature distributions (Data Drift — e.g. user age/region shifts) and l
       },
       {
         title: 'Task 3: Executive Analytics Capstone & KPI Dashboard',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Deliver an interactive analytics dashboard or reproducible narrative report solving a concrete operational problem.',
         instructions:
@@ -798,7 +798,7 @@ Monitor feature distributions (Data Drift — e.g. user age/region shifts) and l
     modules: [
       {
         title: 'Data Cleaning & Exploratory Analysis with Pandas',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Audit messy datasets, standardize timestamps/categories, and avoid silent join fan-out traps.',
         outcomes: [
@@ -869,7 +869,7 @@ Averages mislead whenever a handful of extreme values exist (e.g., enterprise sp
       },
       {
         title: 'SQL Analytics: Funnels, Cohorts & Window Functions',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Write analytical SQL queries calculating user retention cohorts, conversion funnels, and moving averages.',
         outcomes: [
@@ -937,7 +937,7 @@ An overall conversion rate can look worse after a redesign simply because mobile
       },
       {
         title: 'Probability, Confidence Intervals & A/B Experimentation',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Design trustworthy product experiments avoiding p-hacking, underpowered tests, and peeking traps.',
         outcomes: [
@@ -1005,7 +1005,7 @@ When analyzing observational history rather than randomized A/B tests, explicitl
       },
       {
         title: 'Visual Storytelling, KPI Design & Stakeholder Memos',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Choose distortion-free charts, define unambiguous KPI formulas, and write crisp executive recommendations.',
         outcomes: [
@@ -1082,8 +1082,8 @@ Start executive summaries with: Key Finding, Quantified Impact, Recommended Acti
     category: 'Database Management',
     level: 'Intermediate',
     estimatedHours: 40,
-    durationWeeks: 12,
-    internshipPeriodLabel: '12 Weeks',
+    durationWeeks: 16,
+    internshipPeriodLabel: 'Up to 16 Weeks',
     targetDomains: ['Database Management', 'Database', 'Databases', 'DBA', 'SQL', 'MongoDB'],
     description:
       'Master relational normalization (PostgreSQL/MySQL) and document modeling (MongoDB), B-tree & compound indexing, ACID transactions, query tuning, backups, and security.',
@@ -1096,7 +1096,7 @@ Start executive summaries with: Key Finding, Quantified Impact, Recommended Acti
     taskBlueprints: [
       {
         title: 'Task 1: Normalized Relational Schema & Migration Scripts',
-        weekLabel: 'Weeks 1 – 3 Milestone',
+        weekLabel: 'Weeks 1 – 4 Milestone',
         description:
           'Design an inventory/LMS SQL schema in 3NF with foreign keys, check constraints, and reversible migrations.',
         instructions:
@@ -1112,7 +1112,7 @@ Start executive summaries with: Key Finding, Quantified Impact, Recommended Acti
       },
       {
         title: 'Task 2: Query Tuning & Compound Indexing Benchmark',
-        weekLabel: 'Weeks 4 – 7 Milestone',
+        weekLabel: 'Weeks 5 – 10 Milestone',
         description:
           'Profile slow SQL/MongoDB queries using EXPLAIN, design ESR/selective compound indexes, and measure before/after latency.',
         instructions:
@@ -1128,7 +1128,7 @@ Start executive summaries with: Key Finding, Quantified Impact, Recommended Acti
       },
       {
         title: 'Task 3: High-Availability Backup, Security & Database Capstone',
-        weekLabel: 'Weeks 8 – 12 Capstone',
+        weekLabel: 'Weeks 11 – 16 Capstone',
         description:
           'Deliver a documented backup/restore runbook, RBAC database roles, TLS connection verification, and transactional app workflow.',
         instructions:
@@ -1146,7 +1146,7 @@ Start executive summaries with: Key Finding, Quantified Impact, Recommended Acti
     modules: [
       {
         title: 'Relational Schema Design, Normalization & Constraints',
-        weekLabel: 'Weeks 1 – 3',
+        weekLabel: 'Weeks 1 – 4',
         description:
           'Model entities cleanly with 1NF–3NF normalization, foreign keys, and database-enforced invariants.',
         outcomes: [
@@ -1219,7 +1219,7 @@ Enforce NOT NULL, CHECK (amount >= 0), UNIQUE, and FOREIGN KEY constraints at th
       },
       {
         title: 'Indexing Internals & Query Performance Tuning',
-        weekLabel: 'Weeks 4 – 6',
+        weekLabel: 'Weeks 5 – 8',
         description:
           'Read EXPLAIN execution plans cleanly and build high-selectivity single and compound indexes.',
         outcomes: [
@@ -1291,7 +1291,7 @@ Compare totalDocsExamined vs nReturned. Examining 50,000 documents to return 10 
       },
       {
         title: 'Transactions, Concurrency & Safe Schema Evolution',
-        weekLabel: 'Weeks 7 – 9',
+        weekLabel: 'Weeks 9 – 12',
         description:
           'Prevent race conditions with ACID transactions, optimistic/pessimistic locks, and expand-and-contract migrations.',
         outcomes: [
@@ -1357,7 +1357,7 @@ Instead of renaming a live column directly while old code is still querying it:
       },
       {
         title: 'Database Security, Connection Pooling & Backup Drills',
-        weekLabel: 'Weeks 10 – 12',
+        weekLabel: 'Weeks 13 – 16',
         description:
           'Lock down managed databases properly with TLS, firewall allowlists, connection pools, and tested restore procedures.',
         outcomes: [
