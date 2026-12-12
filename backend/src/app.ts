@@ -8,7 +8,7 @@ import mongoose from 'mongoose';
 import { DEFAULT_PORTAL_URL, env } from './config/env';
 import { connectDatabase } from './config/db';
 import apiRoutes from './routes';
-import { errorMiddleware } from './utils/errors';
+import { AppError, errorMiddleware } from './utils/errors';
 
 export function createApp(): express.Application {
   const app = express();
@@ -64,7 +64,7 @@ export function createApp(): express.Application {
         ) {
           return callback(null, true);
         }
-        return callback(new Error('CORS origin not allowed'));
+        return callback(new AppError(403, 'CORS origin not allowed', 'FORBIDDEN'));
       },
       credentials: true,
     })(req, res, next);

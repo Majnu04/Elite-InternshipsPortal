@@ -9,6 +9,13 @@
     color: #e5e7eb;
     font-family: Inter, system-ui, sans-serif;
     scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 
   h1,

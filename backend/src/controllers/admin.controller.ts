@@ -51,6 +51,7 @@ export const getAdminDashboard = asyncHandler(async (_req: Request, res: Respons
     activeInternDocs,
     allAssignments,
     allSubmissions,
+    recentAuditLogs,
   ] = await Promise.all([
     Intern.countDocuments(),
     Intern.countDocuments({ status: 'Active' }),
@@ -66,9 +67,13 @@ export const getAdminDashboard = asyncHandler(async (_req: Request, res: Respons
     Certificate.countDocuments({ status: 'Issued' }),
     Intern.find({ status: { $in: ['Active', 'On Hold'] } })
       .populate('userId', 'name email isActive')
-      .limit(200),
-    Assignment.find({ isActive: true }).select('_id assignedInternIds batchId assignmentScope deadline'),
-    Submission.find().select('assignmentId internId status'),
+      .limit(200)
+      .lean(),
+    Assignment.find({ isActive: true })
+      .select('_id assignedInternIds batchId assignmentScope deadline')
+      .lean(),
+    Submission.find().select('assignmentId internId status').lean(),
+    AuditLog.find().sort({ createdAt: -1 }).limit(8).lean(),
   ]);
 
   // Calculate pending submissions & students requiring attention dynamically from DB
@@ -127,8 +132,6 @@ export const getAdminDashboard = asyncHandler(async (_req: Request, res: Respons
         reasons,
       };
     });
-
-  const recentAuditLogs = await AuditLog.find().sort({ createdAt: -1 }).limit(8);
 
   res.json({
     success: true,

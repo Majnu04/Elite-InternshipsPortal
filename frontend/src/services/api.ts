@@ -32,26 +32,37 @@ export class ApiError extends Error {
   }
 }
 
+let refreshInFlight: Promise<string | null> | null = null;
+
 async function tryRefreshToken(): Promise<string | null> {
+  if (refreshInFlight) return refreshInFlight;
+
   const refreshToken = localStorage.getItem(REFRESH_KEY);
   if (!refreshToken) return null;
-  try {
-    const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ refreshToken }),
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    if (json?.data?.accessToken) {
-      setStoredTokens(json.data.accessToken, json.data.refreshToken);
-      return json.data.accessToken;
+
+  refreshInFlight = (async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (json?.data?.accessToken) {
+        setStoredTokens(json.data.accessToken, json.data.refreshToken);
+        return json.data.accessToken as string;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      refreshInFlight = null;
     }
-    return null;
-  } catch {
-    return null;
-  }
+  })();
+
+  return refreshInFlight;
 }
 
 export async function apiRequest<T = unknown>(
