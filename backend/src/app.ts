@@ -89,6 +89,13 @@ export function createApp(): express.Application {
 
   const healthHandler: express.RequestHandler = async (_req, res) => {
     let dbError: string | undefined;
+    if (mongoose.connection.readyState === 2) {
+      try {
+        await mongoose.connection.asPromise();
+      } catch (err) {
+        dbError = err instanceof Error ? err.message : 'Database connection failed';
+      }
+    }
     if (mongoose.connection.readyState !== 1) {
       if (process.env.MONGODB_URI || env.nodeEnv !== 'production') {
         try {

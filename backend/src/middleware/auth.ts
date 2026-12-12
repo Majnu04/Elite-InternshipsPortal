@@ -40,7 +40,16 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
       return next(new AppError(401, 'Invalid or expired session token', 'TOKEN_INVALID'));
     }
 
-    const user = await User.findById(decoded.sub);
+    const [user, internProfile, mentorProfile] = await Promise.all([
+      User.findById(decoded.sub).select('-passwordHash -resetPasswordTokenHash').lean() as Promise<IUser | null>,
+      decoded.role === 'STUDENT'
+        ? (Intern.findOne({ userId: decoded.sub }).lean() as Promise<IIntern | null>)
+        : Promise.resolve(null),
+      decoded.role === 'MENTOR'
+        ? (Mentor.findOne({ userId: decoded.sub }).lean() as Promise<IMentor | null>)
+        : Promise.resolve(null),
+    ]);
+
     if (!user) {
       return next(new AppError(401, 'Account not found', 'UNAUTHORIZED'));
     }
@@ -52,11 +61,10 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     }
 
     req.user = user;
-
     if (user.role === 'STUDENT') {
-      req.internProfile = await Intern.findOne({ userId: user._id });
+      req.internProfile = internProfile;
     } else if (user.role === 'MENTOR') {
-      req.mentorProfile = await Mentor.findOne({ userId: user._id });
+      req.mentorProfile = mentorProfile;
     }
 
     next();

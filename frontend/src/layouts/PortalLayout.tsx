@@ -98,7 +98,8 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
     queryKey: ['notifications-unread'],
     queryFn: () =>
       apiRequest<{ data: { unreadCount: number } }>('/notifications'),
-    refetchInterval: 30000,
+    staleTime: 60_000,
+    refetchInterval: 90_000,
     enabled: Boolean(user),
   });
 

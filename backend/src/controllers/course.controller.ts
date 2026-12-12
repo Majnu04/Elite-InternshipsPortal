@@ -264,71 +264,85 @@ export const updateCourse = asyncHandler(async (req: Request, res: Response) => 
 
 export const getCourseDetail = asyncHandler(async (req: Request, res: Response) => {
   const courseId = ensureValidObjectId(req.params.id, 'courseId');
-  const course = await Course.findById(courseId);
+  const isStudent = req.user!.role === 'STUDENT';
+  const intern = req.internProfile;
+  if (isStudent && !intern) {
+    throw new AppError(404, 'Intern profile not found', 'NOT_FOUND');
+  }
+
+  const [course, enrolled, progressDoc, modules, lessons, enrolledCount, assignedList] = await Promise.all([
+    Course.findById(courseId).lean(),
+    isStudent
+      ? Enrollment.exists({
+          internId: intern!._id,
+          courseId,
+          status: { $ne: 'Dropped' },
+        })
+      : Promise.resolve(true),
+    isStudent ? Progress.findOne({ internId: intern!._id, courseId }).lean() : Promise.resolve(null),
+    Module.find({ courseId }).sort({ orderIndex: 1 }).lean(),
+    Lesson.find({
+      courseId,
+      ...(isStudent ? { isPublished: true } : {}),
+    })
+      .sort({ orderIndex: 1 })
+      .lean(),
+    Enrollment.countDocuments({ courseId, status: { $ne: 'Dropped' } }),
+    isStudent
+      ? Assignment.find({
+          courseId,
+          isActive: true,
+          $or: [
+            { assignedInternIds: intern!._id },
+            ...(intern!.batchId ? [{ assignmentScope: 'BATCH', batchId: intern!.batchId }] : []),
+          ],
+        })
+          .sort({ deadline: 1 })
+          .lean()
+      : Assignment.find({ courseId, isActive: true }).sort({ deadline: 1 }).limit(50).lean(),
+  ]);
+
   if (!course) throw new AppError(404, 'Course not found', 'NOT_FOUND');
+  if (isStudent && (!enrolled || !course.isPublished)) {
+    throw new AppError(403, 'You are not enrolled in this course', 'FORBIDDEN');
+  }
 
-  let progress = null;
-  let courseAssignments: unknown[] = [];
-
-  if (req.user!.role === 'STUDENT') {
-    const intern = req.internProfile;
-    if (!intern) throw new AppError(404, 'Intern profile not found', 'NOT_FOUND');
-    const enrolled = await Enrollment.exists({
-      internId: intern._id,
-      courseId: course._id,
-      status: { $ne: 'Dropped' },
-    });
-    if (!enrolled || !course.isPublished) {
-      throw new AppError(403, 'You are not enrolled in this course', 'FORBIDDEN');
-    }
-    progress = await Progress.findOne({ internId: intern._id, courseId: course._id });
-
-    const assigned = await Assignment.find({
-      courseId: course._id,
-      isActive: true,
-      $or: [
-        { assignedInternIds: intern._id },
-        ...(intern.batchId ? [{ assignmentScope: 'BATCH', batchId: intern.batchId }] : []),
-      ],
-    }).sort({ deadline: 1 });
+  let courseAssignments: unknown[] = assignedList;
+  if (isStudent && assignedList.length > 0) {
     const subs = await Submission.find({
-      internId: intern._id,
-      assignmentId: { $in: assigned.map((a) => a._id) },
-    });
+      internId: intern!._id,
+      assignmentId: { $in: assignedList.map((a) => a._id) },
+    })
+      .select('assignmentId status submittedAt linkUrl')
+      .lean();
     const subMap = new Map(subs.map((s) => [String(s.assignmentId), s]));
-    courseAssignments = assigned.map((a) => {
+    courseAssignments = assignedList.map((a) => {
       const sub = subMap.get(String(a._id)) || null;
       const effectiveStatus = sub
         ? sub.status
         : new Date(a.deadline) < new Date()
           ? 'Overdue'
           : 'Assigned';
-      return { ...a.toObject(), effectiveStatus, mySubmission: sub };
+      return { ...a, effectiveStatus, mySubmission: sub };
     });
-  } else {
-    courseAssignments = await Assignment.find({ courseId: course._id, isActive: true })
-      .sort({ deadline: 1 })
-      .limit(50);
   }
 
-  const [modules, lessons, enrolledCount] = await Promise.all([
-    Module.find({ courseId: course._id }).sort({ orderIndex: 1 }),
-    Lesson.find({
-      courseId: course._id,
-      ...(req.user!.role === 'STUDENT' ? { isPublished: true } : {}),
-    }).sort({ orderIndex: 1 }),
-    Enrollment.countDocuments({ courseId: course._id, status: { $ne: 'Dropped' } }),
-  ]);
+  const progress = progressDoc;
 
   // Strip correct quiz answers for students before submission
-  const sanitizedLessons = lessons.map((l) => {
-    const obj = l.toObject();
-    if (req.user!.role === 'STUDENT' && obj.quiz?.questions) {
-      obj.quiz.questions = obj.quiz.questions.map((q) => ({
-        question: q.question,
-        options: q.options,
-        correctOptionIndex: -1,
-      }));
+  const sanitizedLessons = lessons.map((obj) => {
+    if (isStudent && obj.quiz?.questions) {
+      return {
+        ...obj,
+        quiz: {
+          ...obj.quiz,
+          questions: obj.quiz.questions.map((q) => ({
+            question: q.question,
+            options: q.options,
+            correctOptionIndex: -1,
+          })),
+        },
+      };
     }
     return obj;
   });

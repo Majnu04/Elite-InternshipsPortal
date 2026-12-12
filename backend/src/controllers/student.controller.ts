@@ -13,17 +13,13 @@ import { computeInternMetrics } from '../services/internMetrics.service';
 import { AppError, asyncHandler } from '../utils/errors';
 
 export const getStudentDashboard = asyncHandler(async (req: Request, res: Response) => {
-  const intern = await Intern.findOne({ userId: req.user!._id })
-    .populate('programId', 'title code technologyDomain durationLabel')
-    .populate('batchId', 'name code startDate endDate status')
-    .populate({ path: 'mentorId', populate: { path: 'userId', select: 'name email' } })
-    .lean();
-
-  if (!intern) {
+  const internProfile = req.internProfile;
+  if (!internProfile) {
     throw new AppError(404, 'Intern profile not found for this student account', 'NOT_FOUND');
   }
 
   const [
+    intern,
     metrics,
     assignments,
     submissions,
@@ -35,20 +31,25 @@ export const getStudentDashboard = asyncHandler(async (req: Request, res: Respon
     enrollments,
     progressDocs,
   ] = await Promise.all([
-    computeInternMetrics(intern._id),
+    Intern.findById(internProfile._id)
+      .populate('programId', 'title code technologyDomain durationLabel')
+      .populate('batchId', 'name code startDate endDate status')
+      .populate({ path: 'mentorId', populate: { path: 'userId', select: 'name email' } })
+      .lean(),
+    computeInternMetrics(internProfile._id),
     Assignment.find({
       isActive: true,
       $or: [
-        { assignedInternIds: intern._id },
-        ...(intern.batchId
-          ? [{ assignmentScope: 'BATCH', batchId: (intern.batchId as { _id?: unknown })._id || intern.batchId }]
+        { assignedInternIds: internProfile._id },
+        ...(internProfile.batchId
+          ? [{ assignmentScope: 'BATCH', batchId: internProfile.batchId }]
           : []),
       ],
     })
       .sort({ deadline: 1 })
       .lean(),
-    Submission.find({ internId: intern._id }).select('assignmentId status').lean(),
-    Evaluation.find({ internId: intern._id })
+    Submission.find({ internId: internProfile._id }).select('assignmentId status').lean(),
+    Evaluation.find({ internId: internProfile._id })
       .populate('assignmentId', 'title maxMarks')
       .populate('evaluatorId', 'name')
       .sort({ createdAt: -1 })
@@ -56,17 +57,21 @@ export const getStudentDashboard = asyncHandler(async (req: Request, res: Respon
       .lean(),
     Notification.find({ userId: req.user!._id }).sort({ createdAt: -1 }).limit(6).lean(),
     Notification.countDocuments({ userId: req.user!._id, isRead: false }),
-    Certificate.find({ internId: intern._id }).sort({ issuedAt: -1 }).lean(),
-    DocumentRecord.findOne({ ownerInternId: intern._id, category: 'Offer Letters' })
+    Certificate.find({ internId: internProfile._id }).sort({ issuedAt: -1 }).lean(),
+    DocumentRecord.findOne({ ownerInternId: internProfile._id, category: 'Offer Letters' })
       .sort({ createdAt: -1 })
       .lean(),
-    Enrollment.find({ internId: intern._id, status: { $ne: 'Dropped' } })
+    Enrollment.find({ internId: internProfile._id, status: { $ne: 'Dropped' } })
       .populate('courseId', 'title code category level isPublished')
       .lean(),
-    Progress.find({ internId: intern._id })
+    Progress.find({ internId: internProfile._id })
       .select('courseId progressPercentage averageQuizScore')
       .lean(),
   ]);
+
+  if (!intern) {
+    throw new AppError(404, 'Intern profile not found for this student account', 'NOT_FOUND');
+  }
 
   const subMap = new Map(submissions.map((s) => [String(s.assignmentId), s]));
   const now = new Date();
@@ -128,11 +133,15 @@ export const updateStudentProfile = asyncHandler(async (req: Request, res: Respo
   if (name && name.trim().length >= 2) {
     await User.updateOne({ _id: req.user!._id }, { $set: { name: name.trim() } });
   }
+  let updatedIntern: unknown = intern;
   if (phone !== undefined) {
-    intern.phone = phone.trim();
-    await intern.save();
+    updatedIntern = await Intern.findByIdAndUpdate(
+      intern._id,
+      { $set: { phone: phone.trim() } },
+      { new: true }
+    ).lean();
   }
 
-  const updatedUser = await User.findById(req.user!._id).select('name email role isActive');
-  res.json({ success: true, data: { user: updatedUser, intern } });
+  const updatedUser = await User.findById(req.user!._id).select('name email role isActive').lean();
+  res.json({ success: true, data: { user: updatedUser, intern: updatedIntern } });
 });

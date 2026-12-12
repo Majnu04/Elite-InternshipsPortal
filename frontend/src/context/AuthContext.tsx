@@ -7,6 +7,32 @@ import {
 } from '../services/api';
 import { AuthUser, InternProfile } from '../types';
 
+const USER_CACHE_KEY = 'eds_user_cache';
+
+function readCachedUser(): AuthUser | null {
+  try {
+    const token = getStoredToken();
+    if (!token) return null;
+    const raw = localStorage.getItem(USER_CACHE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as AuthUser;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUser(user: AuthUser | null): void {
+  try {
+    if (user) {
+      localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(USER_CACHE_KEY);
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 interface AuthContextValue {
   user: AuthUser | null;
   internProfile: InternProfile | null;
@@ -20,14 +46,16 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const initialUser = readCachedUser();
+  const [user, setUser] = useState<AuthUser | null>(initialUser);
   const [internProfile, setInternProfile] = useState<InternProfile | null>(null);
   const [mentorProfile, setMentorProfile] = useState<Record<string, unknown> | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(() => Boolean(getStoredToken()) && !initialUser);
 
   const refreshUser = useCallback(async () => {
     const token = getStoredToken();
     if (!token) {
+      writeCachedUser(null);
       setUser(null);
       setInternProfile(null);
       setMentorProfile(null);
@@ -43,11 +71,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           mentorProfile: Record<string, unknown> | null;
         };
       }>('/auth/me');
+      writeCachedUser(res.data.user);
       setUser(res.data.user);
       setInternProfile(res.data.internProfile);
       setMentorProfile(res.data.mentorProfile);
     } catch {
       clearStoredTokens();
+      writeCachedUser(null);
       setUser(null);
       setInternProfile(null);
       setMentorProfile(null);
@@ -76,6 +106,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     setStoredTokens(res.data.accessToken, res.data.refreshToken);
+    writeCachedUser(res.data.user);
     setUser(res.data.user);
     setInternProfile(res.data.internProfile);
     setMentorProfile(res.data.mentorProfile);
@@ -89,6 +120,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Ignore logout network error when clearing client session
     } finally {
       clearStoredTokens();
+      writeCachedUser(null);
       setUser(null);
       setInternProfile(null);
       setMentorProfile(null);

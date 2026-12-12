@@ -465,16 +465,21 @@ export const acceptOfferLetter = asyncHandler(async (req: Request, res: Response
   doc.markModified('offerMetadata');
   await doc.save();
 
-  if (intern.status === 'Selected' || intern.status === 'Offered') {
-    intern.status = 'Accepted';
-  }
-  intern.offerAcceptedAt = acceptedAt;
-  await intern.save();
-
-  const adminUsers = await User.find({
-    role: { $in: ['SUPER_ADMIN', 'ADMIN'] },
-    isActive: true,
-  }).select('_id');
+  const nextStatus =
+    intern.status === 'Selected' || intern.status === 'Offered' ? 'Accepted' : intern.status;
+  const [updatedIntern, adminUsers] = await Promise.all([
+    Intern.findByIdAndUpdate(
+      intern._id,
+      { $set: { status: nextStatus, offerAcceptedAt: acceptedAt } },
+      { new: true }
+    ).lean(),
+    User.find({
+      role: { $in: ['SUPER_ADMIN', 'ADMIN'] },
+      isActive: true,
+    })
+      .select('_id')
+      .lean(),
+  ]);
 
   await createBulkNotifications(
     adminUsers.map((u) => u._id),
@@ -516,7 +521,7 @@ export const acceptOfferLetter = asyncHandler(async (req: Request, res: Response
     success: true,
     data: {
       document: doc,
-      intern,
+      intern: updatedIntern || intern,
     },
   });
 });
