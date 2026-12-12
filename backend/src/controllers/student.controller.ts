@@ -16,33 +16,57 @@ export const getStudentDashboard = asyncHandler(async (req: Request, res: Respon
   const intern = await Intern.findOne({ userId: req.user!._id })
     .populate('programId', 'title code technologyDomain durationLabel')
     .populate('batchId', 'name code startDate endDate status')
-    .populate({ path: 'mentorId', populate: { path: 'userId', select: 'name email' } });
+    .populate({ path: 'mentorId', populate: { path: 'userId', select: 'name email' } })
+    .lean();
 
   if (!intern) {
     throw new AppError(404, 'Intern profile not found for this student account', 'NOT_FOUND');
   }
 
-  const [metrics, assignments, submissions, recentEvaluations, notifications, unreadCount, certificates, offerLetter] =
-    await Promise.all([
-      computeInternMetrics(intern._id),
-      Assignment.find({
-        isActive: true,
-        $or: [
-          { assignedInternIds: intern._id },
-          ...(intern.batchId ? [{ assignmentScope: 'BATCH', batchId: intern.batchId._id || intern.batchId }] : []),
-        ],
-      }).sort({ deadline: 1 }),
-      Submission.find({ internId: intern._id }),
-      Evaluation.find({ internId: intern._id })
-        .populate('assignmentId', 'title maxMarks')
-        .populate('evaluatorId', 'name')
-        .sort({ createdAt: -1 })
-        .limit(5),
-      Notification.find({ userId: req.user!._id }).sort({ createdAt: -1 }).limit(6),
-      Notification.countDocuments({ userId: req.user!._id, isRead: false }),
-      Certificate.find({ internId: intern._id }).sort({ issuedAt: -1 }),
-      DocumentRecord.findOne({ ownerInternId: intern._id, category: 'Offer Letters' }).sort({ createdAt: -1 }),
-    ]);
+  const [
+    metrics,
+    assignments,
+    submissions,
+    recentEvaluations,
+    notifications,
+    unreadCount,
+    certificates,
+    offerLetter,
+    enrollments,
+    progressDocs,
+  ] = await Promise.all([
+    computeInternMetrics(intern._id),
+    Assignment.find({
+      isActive: true,
+      $or: [
+        { assignedInternIds: intern._id },
+        ...(intern.batchId
+          ? [{ assignmentScope: 'BATCH', batchId: (intern.batchId as { _id?: unknown })._id || intern.batchId }]
+          : []),
+      ],
+    })
+      .sort({ deadline: 1 })
+      .lean(),
+    Submission.find({ internId: intern._id }).select('assignmentId status').lean(),
+    Evaluation.find({ internId: intern._id })
+      .populate('assignmentId', 'title maxMarks')
+      .populate('evaluatorId', 'name')
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .lean(),
+    Notification.find({ userId: req.user!._id }).sort({ createdAt: -1 }).limit(6).lean(),
+    Notification.countDocuments({ userId: req.user!._id, isRead: false }),
+    Certificate.find({ internId: intern._id }).sort({ issuedAt: -1 }).lean(),
+    DocumentRecord.findOne({ ownerInternId: intern._id, category: 'Offer Letters' })
+      .sort({ createdAt: -1 })
+      .lean(),
+    Enrollment.find({ internId: intern._id, status: { $ne: 'Dropped' } })
+      .populate('courseId', 'title code category level isPublished')
+      .lean(),
+    Progress.find({ internId: intern._id })
+      .select('courseId progressPercentage averageQuizScore')
+      .lean(),
+  ]);
 
   const subMap = new Map(submissions.map((s) => [String(s.assignmentId), s]));
   const now = new Date();
@@ -53,11 +77,6 @@ export const getStudentDashboard = asyncHandler(async (req: Request, res: Respon
     })
     .slice(0, 5);
 
-  const enrollments = await Enrollment.find({ internId: intern._id, status: { $ne: 'Dropped' } }).populate(
-    'courseId',
-    'title code category level isPublished'
-  );
-  const progressDocs = await Progress.find({ internId: intern._id });
   const progMap = new Map(progressDocs.map((p) => [String(p.courseId), p]));
 
   const courseSummaries = enrollments

@@ -119,7 +119,8 @@ export const getMentorDashboard = asyncHandler(async (req: Request, res: Respons
   const assignedInterns = await Intern.find({ mentorId: mentor._id })
     .populate('userId', 'name email isActive')
     .populate('batchId', 'name code')
-    .sort({ createdAt: -1 });
+    .sort({ createdAt: -1 })
+    .lean();
 
   const internIds = assignedInterns.map((i) => i._id);
   const [pendingReviews, completedEvaluations] = await Promise.all([
@@ -156,7 +157,8 @@ export const listCareerResources = asyncHandler(async (req: Request, res: Respon
   const resources = await CareerResource.find(filter)
     .populate('publishedBy', 'name role')
     .populate('documentId', 'title fileName mimeType')
-    .sort({ createdAt: -1 });
+    .sort({ createdAt: -1 })
+    .lean();
 
   res.json({ success: true, data: resources });
 });

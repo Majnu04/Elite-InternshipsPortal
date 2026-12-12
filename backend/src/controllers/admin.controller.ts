@@ -187,11 +187,24 @@ export const getAdminAnalytics = asyncHandler(async (req: Request, res: Response
     }
   }
 
-  let filteredInterns = await Intern.find(internFilter).populate('batchId', 'name code');
+  let [filteredInterns, filterBatches, filterCourses, filterMentors, distinctDomains, courseEnrollments] =
+    await Promise.all([
+      Intern.find(internFilter)
+        .select('startDate createdAt status batchId technologyDomain')
+        .populate('batchId', 'name code')
+        .lean(),
+      InternshipBatch.find().select('name code').lean(),
+      Course.find().select('title code').lean(),
+      Mentor.find().select('userId').populate('userId', 'name').lean(),
+      Intern.distinct('technologyDomain'),
+      courseId
+        ? Enrollment.find({ courseId: ensureValidObjectId(courseId, 'courseId') })
+            .select('internId')
+            .lean()
+        : Promise.resolve(null),
+    ]);
 
-  if (courseId) {
-    const cId = ensureValidObjectId(courseId, 'courseId');
-    const courseEnrollments = await Enrollment.find({ courseId: cId }).select('internId');
+  if (courseEnrollments) {
     const enrolledIds = new Set(courseEnrollments.map((e) => String(e.internId)));
     filteredInterns = filteredInterns.filter((i) => enrolledIds.has(String(i._id)));
   }
@@ -216,14 +229,20 @@ export const getAdminAnalytics = asyncHandler(async (req: Request, res: Response
   }
   const activeVsCompleted = Array.from(statusMap.entries()).map(([name, value]) => ({ name, value }));
 
-  // 3. Course completion statistics
+  // 3-8. Fetch all analytics datasets concurrently in one parallel DB wave
   const progressFilter: Record<string, unknown> = { internId: { $in: internIds } };
   if (courseId) progressFilter.courseId = ensureValidObjectId(courseId, 'courseId');
-  const [courses, progressDocs, enrollments] = await Promise.all([
-    Course.find(courseId ? { _id: ensureValidObjectId(courseId, 'courseId') } : {}).select('title'),
-    Progress.find(progressFilter),
-    Enrollment.find(progressFilter),
+  const [progressDocs, enrollments, submissions, evaluations, certs] = await Promise.all([
+    Progress.find(progressFilter).select('courseId internId progressPercentage').lean(),
+    Enrollment.find(progressFilter).select('courseId internId').lean(),
+    Submission.find({ internId: { $in: internIds } }).select('status').lean(),
+    Evaluation.find({ internId: { $in: internIds } }).select('internId marks maxMarks').lean(),
+    Certificate.find({ internId: { $in: internIds } }).select('issuedAt status').lean(),
   ]);
+
+  const courses = courseId
+    ? filterCourses.filter((c) => String(c._id) === courseId)
+    : filterCourses;
 
   const courseCompletionStats = courses.map((c) => {
     const cid = String(c._id);
@@ -243,7 +262,6 @@ export const getAdminAnalytics = asyncHandler(async (req: Request, res: Response
   });
 
   // 4. Assignment submission statistics
-  const submissions = await Submission.find({ internId: { $in: internIds } });
   const subStatusMap = new Map<string, number>();
   for (const s of submissions) {
     subStatusMap.set(s.status, (subStatusMap.get(s.status) || 0) + 1);
@@ -254,7 +272,6 @@ export const getAdminAnalytics = asyncHandler(async (req: Request, res: Response
   }));
 
   // 5. Student performance distribution (from evaluations)
-  const evaluations = await Evaluation.find({ internId: { $in: internIds } });
   const perfBuckets = [
     { band: '90-100%', count: 0 },
     { band: '75-89%', count: 0 },
@@ -278,7 +295,9 @@ export const getAdminAnalytics = asyncHandler(async (req: Request, res: Response
   }
 
   // 6. Batch-wise performance
-  const batches = await InternshipBatch.find(batchId ? { _id: ensureValidObjectId(batchId, 'batchId') } : {});
+  const batches = batchId
+    ? filterBatches.filter((b) => String(b._id) === batchId)
+    : filterBatches;
   const batchWisePerformance = batches.map((b) => {
     const bid = String(b._id);
     const batchInterns = filteredInterns.filter((i) => {
@@ -321,7 +340,6 @@ export const getAdminAnalytics = asyncHandler(async (req: Request, res: Response
   }));
 
   // 8. Certificate issuance statistics
-  const certs = await Certificate.find({ internId: { $in: internIds } });
   const certTrendMap = new Map<string, { issued: number; revoked: number }>();
   for (const c of certs) {
     const d = new Date(c.issuedAt);
@@ -334,14 +352,6 @@ export const getAdminAnalytics = asyncHandler(async (req: Request, res: Response
   const certificateIssuanceStats = Array.from(certTrendMap.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([month, counts]) => ({ month, ...counts }));
-
-  // Filter dropdown options from real DB
-  const [filterBatches, filterCourses, filterMentors, distinctDomains] = await Promise.all([
-    InternshipBatch.find().select('name code'),
-    Course.find().select('title code'),
-    Mentor.find().populate('userId', 'name'),
-    Intern.distinct('technologyDomain'),
-  ]);
 
   res.json({
     success: true,

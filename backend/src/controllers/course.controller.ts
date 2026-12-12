@@ -48,7 +48,13 @@ export const listCourses = asyncHandler(async (req: Request, res: Response) => {
     const enrollments = await Enrollment.find({
       internId: intern._id,
       status: { $ne: 'Dropped' },
-    }).populate('courseId');
+    })
+      .populate({
+        path: 'courseId',
+        select:
+          'title code category description level estimatedHours durationWeeks internshipPeriodLabel targetDomains isPublished createdAt',
+      })
+      .lean();
 
     const courseIds = enrollments
       .map((e) => e.courseId as unknown as { _id: mongoose.Types.ObjectId; isPublished?: boolean } | null)
@@ -59,7 +65,9 @@ export const listCourses = asyncHandler(async (req: Request, res: Response) => {
       Progress.find({
         internId: intern._id,
         courseId: { $in: courseIds },
-      }),
+      })
+        .select('courseId progressPercentage averageQuizScore completedLessonIds bookmarkedLessonIds')
+        .lean(),
       Lesson.aggregate([
         { $match: { courseId: { $in: courseIds }, isPublished: true } },
         {
@@ -88,11 +96,11 @@ export const listCourses = asyncHandler(async (req: Request, res: Response) => {
         return Boolean(c && c.isPublished);
       })
       .map((e) => {
-        const c = e.courseId as unknown as { _id: mongoose.Types.ObjectId; toObject: () => Record<string, unknown> };
+        const c = e.courseId as unknown as Record<string, unknown> & { _id: mongoose.Types.ObjectId };
         const prog = progMap.get(String(c._id));
         const stats = statsMap.get(String(c._id));
         return {
-          ...c.toObject(),
+          ...c,
           enrollmentStatus: e.status,
           progressPercentage: prog?.progressPercentage ?? 0,
           averageQuizScore: prog?.averageQuizScore ?? 0,
@@ -115,7 +123,12 @@ export const listCourses = asyncHandler(async (req: Request, res: Response) => {
     filter.$or = [{ title: regex }, { code: regex }, { category: regex }];
   }
 
-  const courses = await Course.find(filter).sort({ createdAt: -1 });
+  const courses = await Course.find(filter)
+    .select(
+      'title code category description level estimatedHours durationWeeks internshipPeriodLabel targetDomains autoAssignOnInternCreate isPublished publishedAt createdAt taskBlueprints._id'
+    )
+    .sort({ createdAt: -1 })
+    .lean();
   const courseIds = courses.map((c) => c._id);
   const [moduleCounts, lessonStats, enrollmentCounts] = await Promise.all([
     Module.aggregate([
@@ -147,7 +160,7 @@ export const listCourses = asyncHandler(async (req: Request, res: Response) => {
   const enriched = courses.map((c) => {
     const ls = lesMap.get(String(c._id));
     return {
-      ...c.toObject(),
+      ...c,
       moduleCount: modMap.get(String(c._id)) || 0,
       lessonCount: ls?.count || 0,
       quizQuestionCount: ls?.quizQuestionsCount || 0,

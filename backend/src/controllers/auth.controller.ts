@@ -69,8 +69,8 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
     throw new AppError(401, 'Invalid email or password', 'INVALID_CREDENTIALS');
   }
 
-  user.lastLoginAt = new Date();
-  await user.save();
+  const now = new Date();
+  user.lastLoginAt = now;
 
   const accessToken = signAccessToken({
     sub: String(user._id),
@@ -84,23 +84,24 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
 
   setAuthCookies(res, accessToken, refreshToken);
 
-  await recordAuditLog({
-    req,
-    actorId: user._id,
-    actorEmail: user.email,
-    actorRole: user.role,
-    action: 'AUTH_LOGIN_SUCCESS',
-    resourceType: 'User',
-    resourceId: user._id,
-  });
-
-  let internProfile = null;
-  let mentorProfile = null;
-  if (user.role === 'STUDENT') {
-    internProfile = await Intern.findOne({ userId: user._id }).populate('batchId', 'name code');
-  } else if (user.role === 'MENTOR') {
-    mentorProfile = await Mentor.findOne({ userId: user._id });
-  }
+  const [, , internProfile, mentorProfile] = await Promise.all([
+    User.updateOne({ _id: user._id }, { $set: { lastLoginAt: now } }),
+    recordAuditLog({
+      req,
+      actorId: user._id,
+      actorEmail: user.email,
+      actorRole: user.role,
+      action: 'AUTH_LOGIN_SUCCESS',
+      resourceType: 'User',
+      resourceId: user._id,
+    }),
+    user.role === 'STUDENT'
+      ? Intern.findOne({ userId: user._id }).populate('batchId', 'name code').lean()
+      : Promise.resolve(null),
+    user.role === 'MENTOR'
+      ? Mentor.findOne({ userId: user._id }).lean()
+      : Promise.resolve(null),
+  ]);
 
   res.json({
     success: true,

@@ -41,19 +41,38 @@ export async function computeInternMetrics(
   internId: mongoose.Types.ObjectId | string
 ): Promise<InternComputedMetrics> {
   const internObjId = new mongoose.Types.ObjectId(String(internId));
-  const intern = await Intern.findById(internObjId);
-  const settings = await Setting.findOne({ key: 'platform' });
+  const [intern, settings, enrollments] = await Promise.all([
+    Intern.findById(internObjId).select('batchId status completionApproved').lean(),
+    Setting.findOne({ key: 'platform' })
+      .select('minCourseCompletionForCertificate minApprovedAssignmentsForCertificate')
+      .lean(),
+    Enrollment.find({ internId: internObjId, status: { $ne: 'Dropped' } })
+      .select('courseId')
+      .lean(),
+  ]);
 
   const minCoursePct = settings?.minCourseCompletionForCertificate ?? 80;
   const minApprovedAssignments = settings?.minApprovedAssignmentsForCertificate ?? 1;
 
-  // Learning metrics
-  const enrollments = await Enrollment.find({ internId: internObjId, status: { $ne: 'Dropped' } });
-  const courseIds = enrollments.map((e) => e.courseId);
+  // Assignment filter depends only on intern.batchId
+  const assignmentQuery: Record<string, unknown> = {
+    isActive: true,
+    $or: [{ assignedInternIds: internObjId }],
+  };
+  if (intern?.batchId) {
+    (assignmentQuery.$or as unknown[]).push({
+      assignmentScope: 'BATCH',
+      batchId: intern.batchId,
+    });
+  }
 
-  const [progressRecords, totalLessonsCount] = await Promise.all([
-    Progress.find({ internId: internObjId, courseId: { $in: courseIds } }),
+  const courseIds = enrollments.map((e) => e.courseId);
+  const [progressRecords, totalLessonsCount, assignments] = await Promise.all([
+    Progress.find({ internId: internObjId, courseId: { $in: courseIds } })
+      .select('completedLessonIds completedModuleIds progressPercentage quizAttempts')
+      .lean(),
     courseIds.length > 0 ? Lesson.countDocuments({ courseId: { $in: courseIds }, isPublished: true }) : 0,
+    Assignment.find(assignmentQuery).select('_id deadline').lean(),
   ]);
 
   let completedLessons = 0;
@@ -76,28 +95,24 @@ export async function computeInternMetrics(
     totalLessonsCount > 0 ? Math.min(100, Math.round((completedLessons / totalLessonsCount) * 100)) : 0;
   const averageQuizScore = quizCount > 0 ? Math.round(quizScoreSum / quizCount) : 0;
 
-  // Assignment metrics
-  const assignmentQuery: Record<string, unknown> = {
-    isActive: true,
-    $or: [{ assignedInternIds: internObjId }],
-  };
-  if (intern?.batchId) {
-    (assignmentQuery.$or as unknown[]).push({
-      assignmentScope: 'BATCH',
-      batchId: intern.batchId,
-    });
-  }
-
-  const assignments = await Assignment.find(assignmentQuery);
   const assignmentIds = assignments.map((a) => a._id);
-  const submissions = await Submission.find({
-    internId: internObjId,
-    assignmentId: { $in: assignmentIds },
-  });
-  const evaluations = await Evaluation.find({
-    internId: internObjId,
-    assignmentId: { $in: assignmentIds },
-  });
+  const [submissions, evaluations] =
+    assignmentIds.length > 0
+      ? await Promise.all([
+          Submission.find({
+            internId: internObjId,
+            assignmentId: { $in: assignmentIds },
+          })
+            .select('assignmentId status')
+            .lean(),
+          Evaluation.find({
+            internId: internObjId,
+            assignmentId: { $in: assignmentIds },
+          })
+            .select('marks maxMarks')
+            .lean(),
+        ])
+      : [[], []];
 
   const subByAssignment = new Map<string, (typeof submissions)[number]>();
   for (const s of submissions) {
@@ -208,8 +223,8 @@ export async function recalculateCourseProgress(
   const courseObjId = new mongoose.Types.ObjectId(String(courseId));
 
   const [lessons, modules, progress] = await Promise.all([
-    Lesson.find({ courseId: courseObjId, isPublished: true }).select('_id moduleId'),
-    Module.find({ courseId: courseObjId }).select('_id'),
+    Lesson.find({ courseId: courseObjId, isPublished: true }).select('_id moduleId').lean(),
+    Module.find({ courseId: courseObjId }).select('_id').lean(),
     Progress.findOne({ internId: internObjId, courseId: courseObjId }),
   ]);
 
