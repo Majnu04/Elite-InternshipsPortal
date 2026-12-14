@@ -6,7 +6,7 @@ import { EmptyState, LoadingState, PageHeader } from '../../components/ui/StateB
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { formatDate, getStatusVariant } from '../../utils/format';
-import { ALL_COURSE_CATEGORIES } from '../../constants/domains';
+import { ALL_COURSE_CATEGORIES, INTERNSHIP_PERIOD_OPTIONS } from '../../constants/domains';
 
 export const AdminProgramsPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -17,8 +17,8 @@ export const AdminProgramsPage: React.FC = () => {
     code: '',
     description: '',
     technologyDomain: 'Full Stack Web Development',
-    durationWeeks: 12,
-    durationLabel: '12 Weeks',
+    durationWeeks: 16,
+    durationLabel: '16 Weeks (4 Months)',
     mode: 'Remote',
   });
 
@@ -152,13 +152,27 @@ export const AdminProgramsPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="eds-label">Duration Label</label>
-              <input
+              <label className="eds-label">Duration Period</label>
+              <select
                 required
                 className="eds-input"
-                value={form.durationLabel}
-                onChange={(e) => setForm({ ...form, durationLabel: e.target.value })}
-              />
+                value={form.durationWeeks}
+                onChange={(e) => {
+                  const weeks = Number(e.target.value);
+                  const opt = INTERNSHIP_PERIOD_OPTIONS.find((p) => p.weeks === weeks);
+                  setForm({
+                    ...form,
+                    durationWeeks: weeks,
+                    durationLabel: opt?.internLabel || `${weeks} Weeks`,
+                  });
+                }}
+              >
+                {INTERNSHIP_PERIOD_OPTIONS.map((p) => (
+                  <option key={p.weeks} value={p.weeks}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="eds-label">Mode</label>

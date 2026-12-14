@@ -171,8 +171,10 @@ function numberToIndianWords(num: number): string {
 }
 
 function estimateMonthsFromDates(start: Date, end: Date, durationLabel: string): number {
-  const match = durationLabel.match(/(\d+)\s*month/i);
-  if (match) return Math.max(1, parseInt(match[1], 10));
+  const monthMatch = durationLabel.match(/(\d+(?:\.\d+)?)\s*m(?:onth|onths|o)?\b/i);
+  if (monthMatch) return Math.max(1, Math.round(parseFloat(monthMatch[1])));
+  const weekMatch = durationLabel.match(/(\d+(?:\.\d+)?)\s*w(?:eek|eeks|k)?\b/i);
+  if (weekMatch) return Math.max(1, Math.round(parseFloat(weekMatch[1]) / 4));
   const diffDays = Math.max(
     1,
     Math.round((new Date(end).getTime() - new Date(start).getTime()) / (1000 * 60 * 60 * 24))

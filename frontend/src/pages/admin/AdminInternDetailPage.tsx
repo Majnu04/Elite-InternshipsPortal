@@ -21,7 +21,12 @@ import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { formatDate, formatDateTime, getStatusVariant } from '../../utils/format';
 import { useAuth } from '../../context/AuthContext';
-import { ALL_COURSE_CATEGORIES } from '../../constants/domains';
+import {
+  ALL_COURSE_CATEGORIES,
+  INTERNSHIP_PERIOD_OPTIONS,
+  calculateEndDateFromDuration,
+  describeDateSpan,
+} from '../../constants/domains';
 
 export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
   backTo = '/admin/interns',
@@ -79,7 +84,9 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
       internshipRole: intern.internshipRole || '',
       technologyDomain: intern.technologyDomain || '',
       mode: intern.mode || 'Remote',
-      durationLabel: intern.durationLabel || '',
+      durationLabel: intern.durationLabel || '16 Weeks (4 Months)',
+      startDate: intern.startDate ? String(intern.startDate).slice(0, 10) : '',
+      endDate: intern.endDate ? String(intern.endDate).slice(0, 10) : '',
       batchId: intern.batchId?._id || '',
       mentorId: intern.mentorId?._id || '',
       status: intern.status || 'Selected',
@@ -740,6 +747,86 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
                 </option>
               ))}
             </select>
+          </div>
+          <div>
+            <label className="eds-label">Internship Period Preset</label>
+            <select
+              className="eds-input"
+              value={
+                INTERNSHIP_PERIOD_OPTIONS.find((p) => p.internLabel === editForm.durationLabel)?.internLabel ||
+                (editForm.durationLabel === '16 Weeks'
+                  ? '16 Weeks (4 Months)'
+                  : editForm.durationLabel === '12 Weeks'
+                  ? '12 Weeks (3 Months)'
+                  : editForm.durationLabel === '8 Weeks'
+                  ? '8 Weeks (2 Months)'
+                  : editForm.durationLabel === '4 Weeks'
+                  ? '4 Weeks (1 Month)'
+                  : 'CUSTOM')
+              }
+              onChange={(e) => {
+                if (e.target.value === 'CUSTOM') return;
+                const nextLabel = e.target.value;
+                const autoEnd = editForm.startDate
+                  ? calculateEndDateFromDuration(editForm.startDate, nextLabel)
+                  : editForm.endDate;
+                setEditForm({
+                  ...editForm,
+                  durationLabel: nextLabel,
+                  ...(autoEnd ? { endDate: autoEnd } : {}),
+                });
+              }}
+            >
+              {INTERNSHIP_PERIOD_OPTIONS.map((p) => (
+                <option key={p.weeks} value={p.internLabel}>
+                  {p.label}
+                </option>
+              ))}
+              <option value="CUSTOM">Custom Duration</option>
+            </select>
+          </div>
+          <div>
+            <label className="eds-label">Duration Label (Printed on Docs)</label>
+            <input
+              required
+              className="eds-input"
+              placeholder="e.g., 16 Weeks (4 Months)"
+              value={editForm.durationLabel || ''}
+              onChange={(e) => setEditForm({ ...editForm, durationLabel: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="eds-label">Start Date</label>
+            <input
+              type="date"
+              required
+              className="eds-input"
+              value={editForm.startDate || ''}
+              onChange={(e) => {
+                const startVal = e.target.value;
+                const autoEnd = calculateEndDateFromDuration(startVal, editForm.durationLabel || '');
+                setEditForm({
+                  ...editForm,
+                  startDate: startVal,
+                  ...(autoEnd ? { endDate: autoEnd } : {}),
+                });
+              }}
+            />
+          </div>
+          <div>
+            <label className="eds-label">End Date</label>
+            <input
+              type="date"
+              required
+              className="eds-input"
+              value={editForm.endDate || ''}
+              onChange={(e) => setEditForm({ ...editForm, endDate: e.target.value })}
+            />
+            {describeDateSpan(editForm.startDate, editForm.endDate) && (
+              <p className="mt-1 text-[11px] text-[#8BB5FF]">
+                {describeDateSpan(editForm.startDate, editForm.endDate)}
+              </p>
+            )}
           </div>
           <div className="sm:col-span-2">
             <label className="eds-label">Status</label>

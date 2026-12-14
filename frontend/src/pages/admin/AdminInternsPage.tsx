@@ -24,7 +24,12 @@ import {
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { formatDate, getStatusVariant } from '../../utils/format';
-import { ALL_COURSE_CATEGORIES } from '../../constants/domains';
+import {
+  ALL_COURSE_CATEGORIES,
+  INTERNSHIP_PERIOD_OPTIONS,
+  calculateEndDateFromDuration,
+  describeDateSpan,
+} from '../../constants/domains';
 
 interface InternsRes {
   data: {
@@ -102,7 +107,7 @@ export const AdminInternsPage: React.FC = () => {
     mode: 'Remote',
     startDate: '',
     endDate: '',
-    durationLabel: '12 Weeks',
+    durationLabel: '16 Weeks (4 Months)',
     programId: '',
     batchId: '',
     mentorId: '',
@@ -190,7 +195,7 @@ export const AdminInternsPage: React.FC = () => {
         mode: 'Remote',
         startDate: '',
         endDate: '',
-        durationLabel: '12 Weeks',
+        durationLabel: '16 Weeks (4 Months)',
         programId: '',
         batchId: '',
         mentorId: '',
@@ -620,10 +625,47 @@ export const AdminInternsPage: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="eds-label">Duration Label</label>
+            <label className="eds-label">Duration Preset</label>
+            <select
+              className="eds-input"
+              value={
+                INTERNSHIP_PERIOD_OPTIONS.find((p) => p.internLabel === form.durationLabel)?.internLabel ||
+                (form.durationLabel.trim() === '16 Weeks'
+                  ? '16 Weeks (4 Months)'
+                  : form.durationLabel.trim() === '12 Weeks'
+                  ? '12 Weeks (3 Months)'
+                  : form.durationLabel.trim() === '8 Weeks'
+                  ? '8 Weeks (2 Months)'
+                  : form.durationLabel.trim() === '4 Weeks'
+                  ? '4 Weeks (1 Month)'
+                  : 'CUSTOM')
+              }
+              onChange={(e) => {
+                if (e.target.value === 'CUSTOM') return;
+                const nextLabel = e.target.value;
+                const autoEnd = form.startDate
+                  ? calculateEndDateFromDuration(form.startDate, nextLabel)
+                  : form.endDate;
+                setForm({
+                  ...form,
+                  durationLabel: nextLabel,
+                  ...(autoEnd ? { endDate: autoEnd } : {}),
+                });
+              }}
+            >
+              {INTERNSHIP_PERIOD_OPTIONS.map((p) => (
+                <option key={p.weeks} value={p.internLabel}>
+                  {p.label}
+                </option>
+              ))}
+              <option value="CUSTOM">Custom Duration</option>
+            </select>
+          </div>
+          <div>
+            <label className="eds-label">Duration Label (Printed on Docs)</label>
             <input
               required
-              placeholder="e.g., 12 Weeks"
+              placeholder="e.g., 16 Weeks (4 Months)"
               className="eds-input"
               value={form.durationLabel}
               onChange={(e) => setForm({ ...form, durationLabel: e.target.value })}
@@ -636,7 +678,15 @@ export const AdminInternsPage: React.FC = () => {
               required
               className="eds-input"
               value={form.startDate}
-              onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+              onChange={(e) => {
+                const startVal = e.target.value;
+                const autoEnd = calculateEndDateFromDuration(startVal, form.durationLabel);
+                setForm({
+                  ...form,
+                  startDate: startVal,
+                  ...(autoEnd ? { endDate: autoEnd } : {}),
+                });
+              }}
             />
           </div>
           <div>
@@ -648,6 +698,11 @@ export const AdminInternsPage: React.FC = () => {
               value={form.endDate}
               onChange={(e) => setForm({ ...form, endDate: e.target.value })}
             />
+            {describeDateSpan(form.startDate, form.endDate) && (
+              <p className="mt-1 text-[11px] text-[#8BB5FF]">
+                {describeDateSpan(form.startDate, form.endDate)}
+              </p>
+            )}
           </div>
           <div>
             <label className="eds-label">Program</label>

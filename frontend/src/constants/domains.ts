@@ -22,8 +22,67 @@ export const ALL_COURSE_CATEGORIES = [
 ] as const;
 
 export const INTERNSHIP_PERIOD_OPTIONS = [
-  { label: '4 Weeks (1 Month)', weeks: 4, value: '4 Weeks' },
-  { label: '8 Weeks (2 Months)', weeks: 8, value: '8 Weeks' },
-  { label: '12 Weeks (3 Months)', weeks: 12, value: '12 Weeks' },
-  { label: '16 Weeks (Up to 16 Weeks / 4 Months)', weeks: 16, value: '16 Weeks' },
+  { label: '1 Month (4 Weeks)', weeks: 4, months: 1, value: '4 Weeks', internLabel: '4 Weeks (1 Month)' },
+  { label: '2 Months (8 Weeks)', weeks: 8, months: 2, value: '8 Weeks', internLabel: '8 Weeks (2 Months)' },
+  { label: '3 Months (12 Weeks)', weeks: 12, months: 3, value: '12 Weeks', internLabel: '12 Weeks (3 Months)' },
+  { label: '4 Months (16 Weeks)', weeks: 16, months: 4, value: '16 Weeks', internLabel: '16 Weeks (4 Months)' },
 ] as const;
+
+export function calculateEndDateFromDuration(startDateIso: string, durationLabel: string): string {
+  if (!startDateIso) return '';
+  const matchDate = startDateIso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!matchDate) return '';
+
+  const year = Number(matchDate[1]);
+  const monthIdx = Number(matchDate[2]) - 1;
+  const day = Number(matchDate[3]);
+  const text = durationLabel.trim().toLowerCase();
+
+  // Check weeks first when explicitly 4/8/12/16 weeks -> treat clean multiples of 4 weeks as exact calendar months
+  const weekMatch = text.match(/(\d+(?:\.\d+)?)\s*w(?:eek|eeks|k|ks)?\b/);
+  const monthMatch = text.match(/(\d+(?:\.\d+)?)\s*m(?:onth|onths|o|os)?\b/);
+
+  let addMonths = 0;
+  let addDays = 0;
+  if (monthMatch) {
+    addMonths = Math.max(1, Math.round(Number(monthMatch[1])));
+  } else if (weekMatch) {
+    const weeks = Math.max(1, Math.round(Number(weekMatch[1])));
+    if (weeks % 4 === 0) {
+      addMonths = weeks / 4;
+    } else {
+      addDays = weeks * 7;
+    }
+  } else {
+    return '';
+  }
+
+  const end = new Date(Date.UTC(year, monthIdx, day));
+  if (addMonths > 0) {
+    const targetMonth = monthIdx + addMonths;
+    const expectedMonthNorm = ((targetMonth % 12) + 12) % 12;
+    end.setUTCMonth(targetMonth);
+    if (end.getUTCMonth() !== expectedMonthNorm) {
+      end.setUTCDate(0);
+    }
+  } else if (addDays > 0) {
+    end.setUTCDate(end.getUTCDate() + addDays);
+  }
+
+  const yyyy = end.getUTCFullYear();
+  const mm = String(end.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(end.getUTCDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+export function describeDateSpan(startDateIso?: string, endDateIso?: string): string | null {
+  if (!startDateIso || !endDateIso) return null;
+  const s = new Date(startDateIso).getTime();
+  const e = new Date(endDateIso).getTime();
+  if (Number.isNaN(s) || Number.isNaN(e)) return null;
+  const diffDays = Math.round((e - s) / 86_400_000);
+  if (diffDays <= 0) return 'End date must be after start date';
+  const approxMonths = Math.max(1, Math.round(diffDays / 30));
+  const approxWeeks = Math.max(1, Math.round(diffDays / 7));
+  return `Actual date span: ${approxMonths} month${approxMonths > 1 ? 's' : ''} (~${approxWeeks} weeks / ${diffDays} days)`;
+}

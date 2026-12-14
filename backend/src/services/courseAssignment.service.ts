@@ -10,13 +10,16 @@ import { createBulkNotifications, createNotification } from './notification.serv
 export function parseDurationWeeks(label?: string | null): number | null {
   if (!label) return null;
   const text = label.trim().toLowerCase();
-  const numMatch = text.match(/(\d+(\.\d+)?)/);
+  const weekMatch = text.match(/(\d+(?:\.\d+)?)\s*w(?:eek|eeks|k|ks)?\b/);
+  if (weekMatch) return Math.max(1, Math.round(Number(weekMatch[1])));
+  const monthMatch = text.match(/(\d+(?:\.\d+)?)\s*m(?:onth|onths|o|os)?\b/);
+  if (monthMatch) return Math.max(1, Math.round(Number(monthMatch[1]) * 4));
+  const numMatch = text.match(/(\d+(?:\.\d+)?)/);
   if (!numMatch) return null;
   const val = Number(numMatch[1]);
   if (Number.isNaN(val) || val <= 0) return null;
-  if (text.includes('month')) return Math.round(val * 4);
   if (text.includes('day')) return Math.max(1, Math.round(val / 7));
-  return Math.round(val);
+  return Math.max(1, Math.round(val));
 }
 
 function normalizeToken(value: string): string {

@@ -6,6 +6,7 @@ import { createApp } from '../src/app';
 import { connectDatabase, disconnectDatabase } from '../src/config/db';
 import { User } from '../src/models/User';
 import { Setting } from '../src/models/Setting';
+import { parseDurationWeeks } from '../src/services/courseAssignment.service';
 
 const TEST_MONGO_URI =
   process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27099/elite_intern_portal_test';
@@ -649,5 +650,29 @@ describe('Elite CareerHub - Full End-to-End Integration Suite', () => {
       .delete(`/api/career/${createdId}`)
       .set('Authorization', `Bearer ${mentorToken}`);
     expect(mDel.status).toBe(200);
+  });
+
+  it('22. 4-Month (16 Weeks) internship period parsing and intern date validation work cleanly', async () => {
+    expect(parseDurationWeeks('16 Weeks (4 Months)')).toBe(16);
+    expect(parseDurationWeeks('4 Months')).toBe(16);
+    expect(parseDurationWeeks('4 Months (16 Weeks)')).toBe(16);
+    expect(parseDurationWeeks('12 Weeks (3 Months)')).toBe(12);
+
+    const badDateRes = await request(app)
+      .patch(`/api/admin/interns/${intern2Id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ startDate: '2026-12-14', endDate: '2026-12-10' });
+    expect(badDateRes.status).toBe(400);
+
+    const fourMonthRes = await request(app)
+      .patch(`/api/admin/interns/${intern2Id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        durationLabel: '16 Weeks (4 Months)',
+        startDate: '2026-12-14',
+        endDate: '2027-04-14',
+      });
+    expect(fourMonthRes.status).toBe(200);
+    expect(fourMonthRes.body.data.durationLabel).toBe('16 Weeks (4 Months)');
   });
 });

@@ -456,6 +456,12 @@ function generateSecureInitialPassword(length = 12): string {
 
 export const createIntern = asyncHandler(async (req: Request, res: Response) => {
   const body = req.body;
+  const parsedStart = new Date(body.startDate);
+  const parsedEnd = new Date(body.endDate);
+  if (Number.isNaN(parsedStart.getTime()) || Number.isNaN(parsedEnd.getTime()) || parsedEnd <= parsedStart) {
+    throw new AppError(400, 'End date must be after start date', 'INVALID_DATES');
+  }
+
   const existingUser = await User.findOne({ email: body.email });
   if (existingUser) {
     throw new AppError(409, 'A user account with this email already exists', 'EMAIL_EXISTS');
@@ -698,6 +704,9 @@ export const updateIntern = asyncHandler(async (req: Request, res: Response) => 
 
   if (body.startDate) intern.startDate = new Date(body.startDate);
   if (body.endDate) intern.endDate = new Date(body.endDate);
+  if (intern.endDate <= intern.startDate) {
+    throw new AppError(400, 'End date must be after start date', 'INVALID_DATES');
+  }
   if (body.programId !== undefined) {
     intern.programId = body.programId ? ensureValidObjectId(body.programId, 'programId') : undefined;
   }
