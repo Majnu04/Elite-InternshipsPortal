@@ -54,6 +54,9 @@ export const generateOfferLetter = asyncHandler(async (req: Request, res: Respon
     internId,
     issueDate,
     offerValidTill,
+    startDate,
+    endDate,
+    durationLabel,
     engagementType,
     monthlyStipend,
     totalStipend,
@@ -65,6 +68,9 @@ export const generateOfferLetter = asyncHandler(async (req: Request, res: Respon
     internId: string;
     issueDate?: string;
     offerValidTill?: string;
+    startDate?: string;
+    endDate?: string;
+    durationLabel?: string;
     engagementType?: string;
     monthlyStipend?: number;
     totalStipend?: number;
@@ -77,6 +83,23 @@ export const generateOfferLetter = asyncHandler(async (req: Request, res: Respon
 
   const intern = await Intern.findById(iid).populate('userId', 'name email');
   if (!intern) throw new AppError(404, 'Intern profile not found', 'NOT_FOUND');
+
+  let internPeriodUpdated = false;
+  if (startDate) {
+    intern.startDate = new Date(startDate);
+    internPeriodUpdated = true;
+  }
+  if (endDate) {
+    intern.endDate = new Date(endDate);
+    internPeriodUpdated = true;
+  }
+  if (durationLabel && durationLabel.trim()) {
+    intern.durationLabel = durationLabel.trim();
+    internPeriodUpdated = true;
+  }
+  if (intern.endDate <= intern.startDate) {
+    throw new AppError(400, 'End date must be after start date', 'INVALID_DATES');
+  }
 
   const studentUser = intern.userId as unknown as { name: string; email: string };
   const settings = (await Setting.findOne({ key: 'platform' })) || (await Setting.create({ key: 'platform' }));
@@ -214,6 +237,9 @@ export const generateOfferLetter = asyncHandler(async (req: Request, res: Respon
 
   if (intern.status === 'Selected') {
     intern.status = 'Offered';
+    internPeriodUpdated = true;
+  }
+  if (internPeriodUpdated) {
     await intern.save();
   }
 

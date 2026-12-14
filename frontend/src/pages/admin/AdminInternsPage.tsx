@@ -107,7 +107,7 @@ export const AdminInternsPage: React.FC = () => {
     mode: 'Remote',
     startDate: '',
     endDate: '',
-    durationLabel: '16 Weeks (4 Months)',
+    durationLabel: '4 Months (16 Weeks)',
     programId: '',
     batchId: '',
     mentorId: '',
@@ -195,7 +195,7 @@ export const AdminInternsPage: React.FC = () => {
         mode: 'Remote',
         startDate: '',
         endDate: '',
-        durationLabel: '16 Weeks (4 Months)',
+        durationLabel: '4 Months (16 Weeks)',
         programId: '',
         batchId: '',
         mentorId: '',
@@ -630,14 +630,14 @@ export const AdminInternsPage: React.FC = () => {
               className="eds-input"
               value={
                 INTERNSHIP_PERIOD_OPTIONS.find((p) => p.internLabel === form.durationLabel)?.internLabel ||
-                (form.durationLabel.trim() === '16 Weeks'
-                  ? '16 Weeks (4 Months)'
-                  : form.durationLabel.trim() === '12 Weeks'
-                  ? '12 Weeks (3 Months)'
-                  : form.durationLabel.trim() === '8 Weeks'
-                  ? '8 Weeks (2 Months)'
-                  : form.durationLabel.trim() === '4 Weeks'
-                  ? '4 Weeks (1 Month)'
+                (form.durationLabel.trim() === '16 Weeks' || form.durationLabel.trim() === '16 Weeks (4 Months)'
+                  ? '4 Months (16 Weeks)'
+                  : form.durationLabel.trim() === '12 Weeks' || form.durationLabel.trim() === '12 Weeks (3 Months)'
+                  ? '3 Months (12 Weeks)'
+                  : form.durationLabel.trim() === '8 Weeks' || form.durationLabel.trim() === '8 Weeks (2 Months)'
+                  ? '2 Months (8 Weeks)'
+                  : form.durationLabel.trim() === '4 Weeks' || form.durationLabel.trim() === '4 Weeks (1 Month)'
+                  ? '1 Month (4 Weeks)'
                   : 'CUSTOM')
               }
               onChange={(e) => {
@@ -665,10 +665,20 @@ export const AdminInternsPage: React.FC = () => {
             <label className="eds-label">Duration Label (Printed on Docs)</label>
             <input
               required
-              placeholder="e.g., 16 Weeks (4 Months)"
+              placeholder="e.g., 4 Months (16 Weeks)"
               className="eds-input"
               value={form.durationLabel}
-              onChange={(e) => setForm({ ...form, durationLabel: e.target.value })}
+              onChange={(e) => {
+                const nextDur = e.target.value;
+                const autoEnd = form.startDate
+                  ? calculateEndDateFromDuration(form.startDate, nextDur)
+                  : '';
+                setForm({
+                  ...form,
+                  durationLabel: nextDur,
+                  ...(autoEnd ? { endDate: autoEnd } : {}),
+                });
+              }}
             />
           </div>
           <div>

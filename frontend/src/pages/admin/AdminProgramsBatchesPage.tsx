@@ -6,7 +6,12 @@ import { EmptyState, LoadingState, PageHeader } from '../../components/ui/StateB
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { formatDate, getStatusVariant } from '../../utils/format';
-import { ALL_COURSE_CATEGORIES, INTERNSHIP_PERIOD_OPTIONS } from '../../constants/domains';
+import {
+  ALL_COURSE_CATEGORIES,
+  INTERNSHIP_PERIOD_OPTIONS,
+  calculateEndDateFromDuration,
+  describeDateSpan,
+} from '../../constants/domains';
 
 export const AdminProgramsPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -18,7 +23,7 @@ export const AdminProgramsPage: React.FC = () => {
     description: '',
     technologyDomain: 'Full Stack Web Development',
     durationWeeks: 16,
-    durationLabel: '16 Weeks (4 Months)',
+    durationLabel: '4 Months (16 Weeks)',
     mode: 'Remote',
   });
 
@@ -368,7 +373,20 @@ export const AdminBatchesPage: React.FC = () => {
                 required
                 className="eds-input"
                 value={form.programId}
-                onChange={(e) => setForm({ ...form, programId: e.target.value })}
+                onChange={(e) => {
+                  const pId = e.target.value;
+                  const prog = (programsData?.data || []).find((p) => p._id === pId);
+                  const durLabel = prog?.durationLabel || '4 Months (16 Weeks)';
+                  const autoEnd = form.startDate
+                    ? calculateEndDateFromDuration(form.startDate, durLabel)
+                    : form.endDate;
+                  setForm({
+                    ...form,
+                    programId: pId,
+                    ...(prog?.technologyDomain ? { technologyDomain: prog.technologyDomain } : {}),
+                    ...(autoEnd ? { endDate: autoEnd } : {}),
+                  });
+                }}
               >
                 <option value="">Select Program...</option>
                 {(programsData?.data || []).map((p) => (
@@ -402,7 +420,15 @@ export const AdminBatchesPage: React.FC = () => {
                 required
                 className="eds-input"
                 value={form.startDate}
-                onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                onChange={(e) => {
+                  const s = e.target.value;
+                  const prog = (programsData?.data || []).find((p) => p._id === form.programId);
+                  const autoEnd = calculateEndDateFromDuration(
+                    s,
+                    prog?.durationLabel || '4 Months (16 Weeks)'
+                  );
+                  setForm({ ...form, startDate: s, ...(autoEnd ? { endDate: autoEnd } : {}) });
+                }}
               />
             </div>
             <div>
@@ -414,6 +440,11 @@ export const AdminBatchesPage: React.FC = () => {
                 value={form.endDate}
                 onChange={(e) => setForm({ ...form, endDate: e.target.value })}
               />
+              {describeDateSpan(form.startDate, form.endDate) && (
+                <p className="mt-1 text-[11px] text-[#8BB5FF]">
+                  {describeDateSpan(form.startDate, form.endDate)}
+                </p>
+              )}
             </div>
             <div>
               <label className="eds-label">Status</label>

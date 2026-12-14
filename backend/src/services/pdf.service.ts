@@ -170,6 +170,32 @@ function numberToIndianWords(num: number): string {
   return parts.join(' ').trim();
 }
 
+function formatDurationWithMonthsAndWeeks(durationLabel: string): string {
+  const clean = (durationLabel || '').trim();
+  const hasMonth = /\bmonth/i.test(clean);
+  const hasWeek = /\bweek/i.test(clean);
+  if (hasMonth && hasWeek) return clean;
+  if (hasMonth) {
+    const m = clean.match(/(\d+(?:\.\d+)?)\s*month/i);
+    if (m) {
+      const months = Math.max(1, Math.round(parseFloat(m[1])));
+      return `${months} Month${months > 1 ? 's' : ''} (${months * 4} Weeks)`;
+    }
+  }
+  if (hasWeek) {
+    const w = clean.match(/(\d+(?:\.\d+)?)\s*week/i);
+    if (w) {
+      const weeks = Math.max(1, Math.round(parseFloat(w[1])));
+      if (weeks % 4 === 0) {
+        const months = weeks / 4;
+        return `${months} Month${months > 1 ? 's' : ''} (${weeks} Weeks)`;
+      }
+      return clean;
+    }
+  }
+  return clean || '4 Months (16 Weeks)';
+}
+
 function estimateMonthsFromDates(start: Date, end: Date, durationLabel: string): number {
   const monthMatch = durationLabel.match(/(\d+(?:\.\d+)?)\s*m(?:onth|onths|o)?\b/i);
   if (monthMatch) return Math.max(1, Math.round(parseFloat(monthMatch[1])));
@@ -208,7 +234,8 @@ export async function generateOfferLetterPdf(input: OfferLetterPdfInput): Promis
     const validTillStr = formatDDMMYYYY(validTillDate);
 
     const monthlyStipend = Number(input.monthlyStipend || 0);
-    const months = estimateMonthsFromDates(input.startDate, input.endDate, input.durationLabel);
+    const formattedDuration = formatDurationWithMonthsAndWeeks(input.durationLabel);
+    const months = estimateMonthsFromDates(input.startDate, input.endDate, formattedDuration);
     const totalStipend =
       input.totalStipend !== undefined ? Number(input.totalStipend) : monthlyStipend * months;
     const workLocation = input.workLocation || 'Hyderabad';
@@ -353,7 +380,7 @@ export async function generateOfferLetterPdf(input: OfferLetterPdfInput): Promis
       ['Designation', input.internshipRole],
       ['Engagement Type', engagementType],
       ['Date of Joining', `${startStr} (${formatWeekday(input.startDate)})`],
-      ['Duration', `${input.durationLabel} (${startStr} – ${endStr})`],
+      ['Duration', `${formattedDuration} (${startStr} – ${endStr})`],
       ['Mode of Work', modeDisplay],
       [
         'Monthly Stipend',
@@ -364,7 +391,7 @@ export async function generateOfferLetterPdf(input: OfferLetterPdfInput): Promis
       [
         'Total Stipend',
         monthlyStipend > 0
-          ? `Rs. ${formatINR(totalStipend)} for the ${input.durationLabel} period`
+          ? `Rs. ${formatINR(totalStipend)} for the ${formattedDuration} period`
           : 'Not Applicable',
       ],
       ['Pre-Placement Offer', 'Eligible, based on performance (see Section 13)'],
@@ -399,7 +426,7 @@ export async function generateOfferLetterPdf(input: OfferLetterPdfInput): Promis
     // ================= SECTIONS 1 TO 17 =================
     drawSectionHeading('1. Commencement & Term');
     drawParagraph(
-      `Your internship will commence on ${startStr} and continue for a fixed period of ${input.durationLabel}, ending on ${endStr}, unless extended or terminated earlier in accordance with this letter. Joining instructions, onboarding schedule and access details will be shared on your registered email ID before your start date.`
+      `Your internship will commence on ${startStr} and continue for a fixed period of ${formattedDuration}, ending on ${endStr}, unless extended or terminated earlier in accordance with this letter. Joining instructions, onboarding schedule and access details will be shared on your registered email ID before your start date.`
     );
 
     drawSectionHeading('2. Role & Responsibilities');

@@ -6,11 +6,37 @@ import { EmptyState, LoadingState, PageHeader } from '../../components/ui/StateB
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { formatDate, getStatusVariant } from '../../utils/format';
+import {
+  INTERNSHIP_PERIOD_OPTIONS,
+  calculateEndDateFromDuration,
+  describeDateSpan,
+} from '../../constants/domains';
+
+function normalizeToPresetDuration(raw?: string): string {
+  const val = (raw || '').trim();
+  const low = val.toLowerCase();
+  if (!val || low === '16 weeks' || low === '16 weeks (4 months)' || low === '4 months' || low === '4 months (16 weeks)') {
+    return '4 Months (16 Weeks)';
+  }
+  if (low === '12 weeks' || low === '12 weeks (3 months)' || low === '3 months' || low === '3 months (12 weeks)') {
+    return '3 Months (12 Weeks)';
+  }
+  if (low === '8 weeks' || low === '8 weeks (2 months)' || low === '2 months' || low === '2 months (8 weeks)') {
+    return '2 Months (8 Weeks)';
+  }
+  if (low === '4 weeks' || low === '4 weeks (1 month)' || low === '1 month' || low === '1 month (4 weeks)') {
+    return '1 Month (4 Weeks)';
+  }
+  return val;
+}
 
 export const AdminOfferLettersPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [internId, setInternId] = useState('');
+  const [durationLabel, setDurationLabel] = useState('4 Months (16 Weeks)');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [monthlyStipend, setMonthlyStipend] = useState('0');
   const [offerValidTill, setOfferValidTill] = useState('');
   const [workLocation, setWorkLocation] = useState('Hyderabad');
@@ -18,6 +44,20 @@ export const AdminOfferLettersPage: React.FC = () => {
   const [reason, setReason] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
+
+  const applyInternSelection = (selectedId: string) => {
+    setInternId(selectedId);
+    const found = (internsData?.data?.items || []).find((x) => x._id === selectedId);
+    if (!found) return;
+    const nextDuration = normalizeToPresetDuration(found.durationLabel);
+    const nextStart = found.startDate ? String(found.startDate).slice(0, 10) : '';
+    const autoEnd = nextStart
+      ? calculateEndDateFromDuration(nextStart, nextDuration)
+      : '';
+    setDurationLabel(nextDuration);
+    setStartDate(nextStart);
+    setEndDate(autoEnd || (found.endDate ? String(found.endDate).slice(0, 10) : ''));
+  };
 
   const { data: docsData, isLoading } = useQuery({
     queryKey: ['offer-letters'],
@@ -32,6 +72,9 @@ export const AdminOfferLettersPage: React.FC = () => {
   const generateMutation = useMutation({
     mutationFn: (payload: {
       internId: string;
+      startDate?: string;
+      endDate?: string;
+      durationLabel?: string;
       monthlyStipend?: number;
       offerValidTill?: string;
       workLocation?: string;
@@ -44,6 +87,7 @@ export const AdminOfferLettersPage: React.FC = () => {
       }),
     onSuccess: (res: any) => {
       queryClient.invalidateQueries({ queryKey: ['offer-letters'] });
+      queryClient.invalidateQueries({ queryKey: ['interns-all-for-ol'] });
       setOpen(false);
       setReason('');
       setErrMsg(null);
@@ -230,13 +274,17 @@ export const AdminOfferLettersPage: React.FC = () => {
                         {doc.ownerInternId?._id && (
                           <button
                             type="button"
-                            onClick={() =>
-                              generateMutation.mutate({
-                                internId: doc.ownerInternId._id,
-                                authorizeSignatureStamp: true,
-                                reason: 'Admin regenerated offer letter',
-                              })
-                            }
+                            onClick={() => {
+                              applyInternSelection(doc.ownerInternId._id);
+                              if (doc.offerMetadata?.monthlyStipend !== undefined) {
+                                setMonthlyStipend(String(doc.offerMetadata.monthlyStipend));
+                              }
+                              if (doc.offerMetadata?.workLocation) {
+                                setWorkLocation(doc.offerMetadata.workLocation);
+                              }
+                              setReason('Revised offer letter');
+                              setOpen(true);
+                            }}
                             className="btn-secondary px-2.5 py-1.5 text-xs"
                           >
                             <RefreshCw className="h-3.5 w-3.5" />
@@ -261,6 +309,9 @@ export const AdminOfferLettersPage: React.FC = () => {
             if (internId) {
               generateMutation.mutate({
                 internId,
+                startDate: startDate || undefined,
+                endDate: endDate || undefined,
+                durationLabel: durationLabel || undefined,
                 monthlyStipend: Number(monthlyStipend) || 0,
                 offerValidTill: offerValidTill || undefined,
                 workLocation: workLocation || 'Hyderabad',
@@ -277,7 +328,7 @@ export const AdminOfferLettersPage: React.FC = () => {
               required
               className="eds-input"
               value={internId}
-              onChange={(e) => setInternId(e.target.value)}
+              onChange={(e) => applyInternSelection(e.target.value)}
             >
               <option value="">Choose an intern...</option>
               {(internsData?.data?.items || []).map((i) => (
@@ -286,6 +337,64 @@ export const AdminOfferLettersPage: React.FC = () => {
                 </option>
               ))}
             </select>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="eds-label">Offer Period Preset</label>
+              <select
+                className="eds-input"
+                value={
+                  INTERNSHIP_PERIOD_OPTIONS.find((p) => p.internLabel === durationLabel)
+                    ?.internLabel || 'CUSTOM'
+                }
+                onChange={(e) => {
+                  if (e.target.value === 'CUSTOM') return;
+                  const nextDur = e.target.value;
+                  setDurationLabel(nextDur);
+                  if (startDate) {
+                    const autoEnd = calculateEndDateFromDuration(startDate, nextDur);
+                    if (autoEnd) setEndDate(autoEnd);
+                  }
+                }}
+              >
+                {INTERNSHIP_PERIOD_OPTIONS.map((p) => (
+                  <option key={p.weeks} value={p.internLabel}>
+                    {p.label}
+                  </option>
+                ))}
+                <option value="CUSTOM">Custom Duration</option>
+              </select>
+            </div>
+            <div>
+              <label className="eds-label">Start Date</label>
+              <input
+                type="date"
+                required={Boolean(internId)}
+                className="eds-input"
+                value={startDate}
+                onChange={(e) => {
+                  const s = e.target.value;
+                  setStartDate(s);
+                  const autoEnd = calculateEndDateFromDuration(s, durationLabel);
+                  if (autoEnd) setEndDate(autoEnd);
+                }}
+              />
+            </div>
+            <div>
+              <label className="eds-label">End Date</label>
+              <input
+                type="date"
+                required={Boolean(internId)}
+                className="eds-input"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+              />
+              {describeDateSpan(startDate, endDate) && (
+                <p className="mt-1 text-[11px] text-[#8BB5FF]">
+                  {describeDateSpan(startDate, endDate)}
+                </p>
+              )}
+            </div>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>

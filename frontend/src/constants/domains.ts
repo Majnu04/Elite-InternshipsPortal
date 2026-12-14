@@ -22,10 +22,10 @@ export const ALL_COURSE_CATEGORIES = [
 ] as const;
 
 export const INTERNSHIP_PERIOD_OPTIONS = [
-  { label: '1 Month (4 Weeks)', weeks: 4, months: 1, value: '4 Weeks', internLabel: '4 Weeks (1 Month)' },
-  { label: '2 Months (8 Weeks)', weeks: 8, months: 2, value: '8 Weeks', internLabel: '8 Weeks (2 Months)' },
-  { label: '3 Months (12 Weeks)', weeks: 12, months: 3, value: '12 Weeks', internLabel: '12 Weeks (3 Months)' },
-  { label: '4 Months (16 Weeks)', weeks: 16, months: 4, value: '16 Weeks', internLabel: '16 Weeks (4 Months)' },
+  { label: '1 Month (4 Weeks)', weeks: 4, months: 1, value: '4 Weeks', internLabel: '1 Month (4 Weeks)' },
+  { label: '2 Months (8 Weeks)', weeks: 8, months: 2, value: '8 Weeks', internLabel: '2 Months (8 Weeks)' },
+  { label: '3 Months (12 Weeks)', weeks: 12, months: 3, value: '12 Weeks', internLabel: '3 Months (12 Weeks)' },
+  { label: '4 Months (16 Weeks)', weeks: 16, months: 4, value: '16 Weeks', internLabel: '4 Months (16 Weeks)' },
 ] as const;
 
 export function calculateEndDateFromDuration(startDateIso: string, durationLabel: string): string {
