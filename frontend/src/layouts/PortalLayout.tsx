@@ -96,6 +96,8 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
+  const isAdminUser = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
+
   const { data: notifData } = useQuery({
     queryKey: ['notifications-unread'],
     queryFn: () =>
@@ -105,7 +107,17 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
     enabled: Boolean(user),
   });
 
+  const { data: pendingAppsData } = useQuery({
+    queryKey: ['admin-applications-count'],
+    queryFn: () =>
+      apiRequest<{ data: { counts: { pending: number } } }>('/admin/applications?status=Pending&limit=1'),
+    staleTime: 60_000,
+    refetchInterval: 90_000,
+    enabled: isAdminUser,
+  });
+
   const unreadCount = notifData?.data?.unreadCount || 0;
+  const pendingAppCount = pendingAppsData?.data?.counts?.pending || 0;
 
   const navItems =
     user?.role === 'STUDENT'
@@ -150,6 +162,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
         {navItems.map((item) => {
           const Icon = item.icon;
           const isNotif = item.label === 'Notifications';
+          const isApplications = item.label === 'Applications';
           return (
             <NavLink
               key={item.to}
@@ -171,6 +184,11 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
               {isNotif && unreadCount > 0 && (
                 <span className="rounded-full bg-[#2563EB] px-2 py-0.5 text-[10px] font-bold text-white">
                   {unreadCount}
+                </span>
+              )}
+              {isApplications && pendingAppCount > 0 && (
+                <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-bold text-black">
+                  {pendingAppCount}
                 </span>
               )}
             </NavLink>

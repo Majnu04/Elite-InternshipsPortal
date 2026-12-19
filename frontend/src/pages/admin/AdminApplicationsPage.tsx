@@ -144,8 +144,10 @@ export const AdminApplicationsPage: React.FC = () => {
       }),
     onSuccess: (res, variables) => {
       queryClient.invalidateQueries({ queryKey: ['admin-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-applications-count'] });
       queryClient.invalidateQueries({ queryKey: ['admin-interns'] });
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications-unread'] });
       queryClient.invalidateQueries({ queryKey: ['courses'] });
       const target = approveTarget;
       setApproveTarget(null);
@@ -177,7 +179,9 @@ export const AdminApplicationsPage: React.FC = () => {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-applications-count'] });
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications-unread'] });
       setRejectTarget(null);
       setRejectReason('');
       setRejectError(null);

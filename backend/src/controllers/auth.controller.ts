@@ -7,6 +7,7 @@ import { Intern } from '../models/Intern';
 import { Mentor } from '../models/Mentor';
 import { InternshipApplication } from '../models/InternshipApplication';
 import { recordAuditLog } from '../services/audit.service';
+import { createBulkNotifications } from '../services/notification.service';
 import { getPortalBaseUrl, isEmailConfigured, sendPortalEmail } from '../services/email.service';
 import { AppError, asyncHandler } from '../utils/errors';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt';
@@ -283,6 +284,28 @@ export const applyForInternship = asyncHandler(async (req: Request, res: Respons
         preferredDurationLabel: body.preferredDurationLabel,
       },
     });
+
+    const activeAdmins = await User.find({
+      role: { $in: ['SUPER_ADMIN', 'ADMIN'] },
+      isActive: true,
+    })
+      .select('_id')
+      .lean();
+    if (activeAdmins.length > 0) {
+      await createBulkNotifications(
+        activeAdmins.map((a) => a._id),
+        {
+          type: 'SYSTEM',
+          title: 'New Internship Application Pending Approval',
+          message: `${user.name} applied for ${body.internshipRole} (${body.technologyDomain}). Review to approve or reject.`,
+          link: '/admin/applications',
+          metadata: {
+            applicationId: String(application._id),
+            applicantEmail: user.email,
+          },
+        }
+      );
+    }
 
     const mailResult = await sendPortalEmail({
       to: user.email,

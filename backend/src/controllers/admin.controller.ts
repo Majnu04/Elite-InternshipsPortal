@@ -45,6 +45,7 @@ export const getAdminDashboard = asyncHandler(async (_req: Request, res: Respons
     completedInternships,
     upcomingInternships,
     undergoingTraining,
+    pendingApplications,
     totalCourses,
     totalAssignments,
     submissionsAwaitingEvaluation,
@@ -62,6 +63,7 @@ export const getAdminDashboard = asyncHandler(async (_req: Request, res: Respons
       startDate: { $gt: now },
     }),
     Intern.countDocuments({ status: { $in: ['Active', 'Accepted'] } }),
+    InternshipApplication.countDocuments({ status: 'Pending' }),
     Course.countDocuments(),
     Assignment.countDocuments({ isActive: true }),
     Submission.countDocuments({ status: { $in: ['Submitted', 'Under Review'] } }),
@@ -143,6 +145,7 @@ export const getAdminDashboard = asyncHandler(async (_req: Request, res: Respons
         completedInternships,
         upcomingInternshipStarts: upcomingInternships,
         internsUndergoingTraining: undergoingTraining,
+        pendingApplications,
         totalCourses,
         totalAssignments,
         pendingSubmissions,
@@ -592,6 +595,15 @@ export const createIntern = asyncHandler(async (req: Request, res: Response) => 
 function calculateDefaultEndDate(startDate: Date, durationLabel: string): Date {
   const weeks = parseDurationWeeks(durationLabel) || 12;
   const end = new Date(startDate.getTime());
+  if (weeks % 4 === 0) {
+    const months = weeks / 4;
+    const expectedMonth = (((end.getUTCMonth() + months) % 12) + 12) % 12;
+    end.setUTCMonth(end.getUTCMonth() + months);
+    if (end.getUTCMonth() !== expectedMonth) {
+      end.setUTCDate(0);
+    }
+    return end;
+  }
   end.setDate(end.getDate() + weeks * 7);
   return end;
 }

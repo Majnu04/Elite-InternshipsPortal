@@ -749,6 +749,22 @@ describe('Elite CareerHub - Full End-to-End Integration Suite', () => {
     expect(listRes.body.data.items.some((item: { _id: string }) => item._id === app1Id)).toBe(true);
     expect(listRes.body.data.counts.pending).toBeGreaterThanOrEqual(1);
 
+    const dashPendingRes = await request(app)
+      .get('/api/admin/dashboard')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(dashPendingRes.status).toBe(200);
+    expect(dashPendingRes.body.data.metrics.pendingApplications).toBeGreaterThanOrEqual(1);
+
+    const adminNotifRes = await request(app)
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminNotifRes.status).toBe(200);
+    expect(
+      adminNotifRes.body.data.items.some(
+        (n: { link?: string }) => n.link === '/admin/applications'
+      )
+    ).toBe(true);
+
     const approveRes = await request(app)
       .post(`/api/admin/applications/${app1Id}/approve`)
       .set('Authorization', `Bearer ${adminToken}`)

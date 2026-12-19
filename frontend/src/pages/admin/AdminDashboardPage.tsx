@@ -8,6 +8,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardCheck,
+  ClipboardList,
   FileText,
   GraduationCap,
   TrendingUp,
@@ -33,6 +34,7 @@ interface DashboardResponse {
       completedInternships: number;
       upcomingInternshipStarts: number;
       internsUndergoingTraining: number;
+      pendingApplications?: number;
       totalCourses: number;
       totalAssignments: number;
       pendingSubmissions: number;
@@ -76,6 +78,7 @@ export const AdminDashboardPage: React.FC = () => {
   }
 
   const m = data.data.metrics;
+  const pendingApps = m.pendingApplications || 0;
 
   return (
     <div>
@@ -84,6 +87,10 @@ export const AdminDashboardPage: React.FC = () => {
         subtitle="Elite CareerHub administration · Real-time metrics across interns, courses, assignments, evaluations, and certifications."
         actions={
           <>
+            <Link to="/admin/applications" className="btn-secondary">
+              <ClipboardList className="h-4 w-4" />
+              Applications{pendingApps > 0 ? ` (${pendingApps})` : ''}
+            </Link>
             <Link to="/admin/interns" className="btn-primary">
               <UserPlus className="h-4 w-4" />
               Manage Interns
@@ -96,7 +103,32 @@ export const AdminDashboardPage: React.FC = () => {
         }
       />
 
+      {pendingApps > 0 && (
+        <div className="mb-6 flex flex-col justify-between gap-3 rounded-2xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-5 py-4 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <ClipboardList className="mt-0.5 h-5 w-5 shrink-0 text-[#FBBF24]" />
+            <div>
+              <p className="text-sm font-semibold text-white">
+                {pendingApps} internship application{pendingApps > 1 ? 's' : ''} awaiting administrator approval
+              </p>
+              <p className="mt-0.5 text-xs text-[#FDE68A]/90">
+                Review applicant details and click Approve to activate their student account and enroll them.
+              </p>
+            </div>
+          </div>
+          <Link to="/admin/applications" className="btn-primary shrink-0 px-4 py-2 text-xs">
+            Review Applications
+          </Link>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Pending Applications"
+          value={pendingApps}
+          icon={ClipboardList}
+          accent={pendingApps > 0 ? 'amber' : 'slate'}
+        />
         <StatCard label="Total Registered Interns" value={m.totalRegisteredInterns} icon={Users} />
         <StatCard label="Active Interns" value={m.activeInterns} icon={CheckCircle2} accent="emerald" />
         <StatCard label="Completed Internships" value={m.completedInternships} icon={GraduationCap} accent="emerald" />
