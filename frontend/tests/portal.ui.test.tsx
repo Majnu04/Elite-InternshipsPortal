@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { LoginPage } from '../src/pages/auth/LoginPage';
+import { ApplyPage } from '../src/pages/auth/ApplyPage';
 import { VerifyCertificatePage } from '../src/pages/verification/VerifyCertificatePage';
 import { PortalLayout } from '../src/layouts/PortalLayout';
 
@@ -32,6 +33,82 @@ describe('Elite CareerHub - Frontend UI & Responsiveness Tests', () => {
     expect(screen.getByText('Sign in to Elite CareerHub')).toBeInTheDocument();
     expect(screen.queryByText(/Sign Up|Register Now/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Sign In/i })).toBeInTheDocument();
+    const applyLinks = screen.getAllByRole('link', { name: /Apply for Internship/i });
+    expect(applyLinks.length).toBeGreaterThanOrEqual(2);
+    applyLinks.forEach((link) => expect(link).toHaveAttribute('href', '/apply'));
+  });
+
+  it('ApplyPage submits public internship application and shows pending approval state', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        success: true,
+        message:
+          'Application submitted successfully. Your account will be activated after administrator approval.',
+        data: {
+          applicationId: 'app-123',
+          status: 'Pending',
+          name: 'Priya Applicant',
+          email: 'priya@student.edu',
+        },
+        emailSent: false,
+        smtpConfigured: false,
+      }),
+    });
+    globalThis.fetch = fetchMock as any;
+
+    render(
+      <MemoryRouter initialEntries={['/apply']}>
+        <ApplyPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Apply for an Internship')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Full Name/i), {
+      target: { value: 'Priya Applicant' },
+    });
+    fireEvent.change(screen.getByLabelText(/Email Address/i), {
+      target: { value: 'priya@student.edu' },
+    });
+    fireEvent.change(screen.getByLabelText(/College \/ University/i), {
+      target: { value: 'Elite Institute of Technology' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Department$/i), {
+      target: { value: 'CSE' },
+    });
+    fireEvent.change(screen.getByLabelText(/Internship Role/i), {
+      target: { value: 'Full Stack Developer Intern' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Password$/i), {
+      target: { value: 'StudentPass!2026' },
+    });
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), {
+      target: { value: 'StudentPass!2026' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Submit Internship Application/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Application Submitted Successfully')).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Pending Administrator Approval/i)).toBeInTheDocument();
+    expect(screen.getByText('app-123')).toBeInTheDocument();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(String(url)).toContain('/auth/apply');
+    expect(options.method).toBe('POST');
+    const posted = JSON.parse(options.body);
+    expect(posted).toMatchObject({
+      name: 'Priya Applicant',
+      email: 'priya@student.edu',
+      college: 'Elite Institute of Technology',
+      department: 'CSE',
+      internshipRole: 'Full Stack Developer Intern',
+      preferredDurationLabel: '3 Months (12 Weeks)',
+    });
+    expect(posted.password).toBe('StudentPass!2026');
   });
 
   it('20. PortalLayout renders responsive mobile menu button and opens drawer on small viewports', async () => {

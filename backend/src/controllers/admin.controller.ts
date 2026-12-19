@@ -4,6 +4,7 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { User } from '../models/User';
 import { Intern } from '../models/Intern';
+import { InternshipApplication } from '../models/InternshipApplication';
 import { Course } from '../models/Course';
 import { Assignment } from '../models/Assignment';
 import { Submission } from '../models/Submission';
@@ -17,7 +18,7 @@ import { Setting } from '../models/Setting';
 import { InternshipBatch } from '../models/InternshipBatch';
 import { Mentor } from '../models/Mentor';
 import { computeInternMetrics } from '../services/internMetrics.service';
-import { autoAssignMatchingCoursesForIntern } from '../services/courseAssignment.service';
+import { autoAssignMatchingCoursesForIntern, parseDurationWeeks } from '../services/courseAssignment.service';
 import { recordAuditLog } from '../services/audit.service';
 import { createNotification } from '../services/notification.service';
 import { getPortalBaseUrl, isEmailConfigured, sendPortalEmail } from '../services/email.service';
@@ -586,6 +587,300 @@ export const createIntern = asyncHandler(async (req: Request, res: Response) => 
     await User.deleteOne({ _id: user._id });
     throw err;
   }
+});
+
+function calculateDefaultEndDate(startDate: Date, durationLabel: string): Date {
+  const weeks = parseDurationWeeks(durationLabel) || 12;
+  const end = new Date(startDate.getTime());
+  end.setDate(end.getDate() + weeks * 7);
+  return end;
+}
+
+export const listApplications = asyncHandler(async (req: Request, res: Response) => {
+  const { search = '', status, page = '1', limit = '12' } = req.query as Record<
+    string,
+    string | undefined
+  >;
+
+  const pageNum = Math.max(1, parseInt(page || '1', 10));
+  const limitNum = Math.min(100, Math.max(1, parseInt(limit || '12', 10)));
+
+  const filter: Record<string, unknown> = {};
+  if (status) filter.status = status;
+
+  if (search.trim()) {
+    const regex = new RegExp(search.trim(), 'i');
+    const matchingUsers = await User.find({
+      role: 'STUDENT',
+      $or: [{ name: regex }, { email: regex }],
+    }).select('_id');
+    filter.$or = [
+      { userId: { $in: matchingUsers.map((u) => u._id) } },
+      { college: regex },
+      { internshipRole: regex },
+      { technologyDomain: regex },
+    ];
+  }
+
+  const [items, total, pending, approved, rejected] = await Promise.all([
+    InternshipApplication.find(filter)
+      .populate('userId', 'name email isActive lastLoginAt createdAt')
+      .populate('internId', 'internCode status')
+      .sort({ createdAt: -1 })
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum),
+    InternshipApplication.countDocuments(filter),
+    InternshipApplication.countDocuments({ status: 'Pending' }),
+    InternshipApplication.countDocuments({ status: 'Approved' }),
+    InternshipApplication.countDocuments({ status: 'Rejected' }),
+  ]);
+
+  res.json({
+    success: true,
+    data: {
+      items,
+      counts: {
+        pending,
+        approved,
+        rejected,
+        total: pending + approved + rejected,
+      },
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limitNum)),
+      },
+    },
+  });
+});
+
+export const approveApplication = asyncHandler(async (req: Request, res: Response) => {
+  const applicationId = ensureValidObjectId(req.params.id, 'applicationId');
+  const application = await InternshipApplication.findById(applicationId);
+  if (!application) {
+    throw new AppError(404, 'Application not found', 'NOT_FOUND');
+  }
+  if (application.status !== 'Pending') {
+    throw new AppError(
+      400,
+      `Application has already been ${application.status.toLowerCase()}.`,
+      'APPLICATION_ALREADY_REVIEWED'
+    );
+  }
+
+  const user = await User.findById(application.userId);
+  if (!user) {
+    throw new AppError(404, 'Applicant account not found', 'NOT_FOUND');
+  }
+
+  const existingIntern = await Intern.findOne({ userId: user._id });
+  if (existingIntern) {
+    throw new AppError(409, 'An intern record already exists for this applicant', 'INTERN_EXISTS');
+  }
+
+  const body = req.body as {
+    startDate?: string;
+    endDate?: string;
+    durationLabel?: string;
+    internshipRole?: string;
+    technologyDomain?: string;
+    mode?: 'Remote' | 'Hybrid' | 'On-site';
+    programId?: string;
+    batchId?: string;
+    mentorId?: string;
+    status?: 'Selected' | 'Offered' | 'Accepted' | 'Active' | 'On Hold';
+    reviewNotes?: string;
+  };
+
+  const durationLabel = (
+    body.durationLabel ||
+    application.preferredDurationLabel ||
+    '3 Months (12 Weeks)'
+  ).trim();
+  const startDate = body.startDate ? new Date(body.startDate) : new Date();
+  if (Number.isNaN(startDate.getTime())) {
+    throw new AppError(400, 'Invalid start date', 'INVALID_DATES');
+  }
+  const endDate = body.endDate
+    ? new Date(body.endDate)
+    : calculateDefaultEndDate(startDate, durationLabel);
+  if (Number.isNaN(endDate.getTime()) || endDate <= startDate) {
+    throw new AppError(400, 'End date must be after start date', 'INVALID_DATES');
+  }
+
+  const internshipRole = (body.internshipRole || application.internshipRole).trim();
+  const technologyDomain = (body.technologyDomain || application.technologyDomain).trim();
+  const mode = body.mode || application.mode;
+  const internCode = await generateUniqueInternCode();
+
+  const intern = await Intern.create({
+    userId: user._id,
+    internCode,
+    phone: application.phone || '',
+    college: application.college,
+    department: application.department,
+    degree: application.degree,
+    graduationYear: application.graduationYear,
+    internshipRole,
+    technologyDomain,
+    mode,
+    startDate,
+    endDate,
+    durationLabel,
+    programId: body.programId ? ensureValidObjectId(body.programId, 'programId') : undefined,
+    batchId: body.batchId ? ensureValidObjectId(body.batchId, 'batchId') : undefined,
+    mentorId: body.mentorId ? ensureValidObjectId(body.mentorId, 'mentorId') : undefined,
+    status: body.status || 'Selected',
+    notes: application.motivation || undefined,
+  });
+
+  user.isActive = true;
+  await user.save();
+
+  const assignedCoursesCount = await autoAssignMatchingCoursesForIntern(intern, req.user!._id);
+
+  application.status = 'Approved';
+  application.reviewedBy = req.user!._id;
+  application.reviewedAt = new Date();
+  application.reviewNotes = body.reviewNotes || 'Application approved by administrator';
+  application.internId = intern._id;
+  await application.save();
+
+  await createNotification({
+    userId: user._id,
+    type: 'SYSTEM',
+    title: 'Internship Application Approved',
+    message: `Your application has been approved. Your account is now active with Intern ID ${internCode}.`,
+    link: '/student',
+  });
+
+  await recordAuditLog({
+    req,
+    action: 'INTERNSHIP_APPLICATION_APPROVED',
+    resourceType: 'InternshipApplication',
+    resourceId: application._id,
+    details: {
+      internId: intern._id,
+      internCode,
+      email: user.email,
+      internshipRole,
+      technologyDomain,
+    },
+  });
+
+  const formatDisplayDate = (value: Date) =>
+    value.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+
+  const mailResult = await sendPortalEmail({
+    to: user.email,
+    subject: `Application Approved – Welcome to Elite CareerHub (${internCode})`,
+    recipientName: user.name,
+    badge: 'Application Approved',
+    heading: 'Your Elite CareerHub Account Is Now Active',
+    paragraphs: [
+      `Congratulations! Your internship application for the ${internshipRole} role at Elite Digital Solutions has been approved.`,
+      'Your Elite CareerHub student account has been activated. You can now sign in using the email address and password you created during registration.',
+      'Your internship record, learning track and assigned courses are available inside your student portal.',
+    ],
+    details: [
+      { label: 'Intern ID', value: internCode },
+      { label: 'Role', value: internshipRole },
+      { label: 'Technology Domain', value: technologyDomain },
+      {
+        label: 'Internship Period',
+        value: `${durationLabel} (${formatDisplayDate(startDate)} – ${formatDisplayDate(endDate)})`,
+      },
+      { label: 'Login Email', value: user.email },
+    ],
+    ctaLabel: 'Sign In to Elite CareerHub',
+    ctaUrl: `${getPortalBaseUrl()}/login`,
+  });
+
+  const populated = await Intern.findById(intern._id)
+    .populate('userId', 'name email isActive')
+    .populate('programId', 'title code')
+    .populate('batchId', 'name code')
+    .populate({ path: 'mentorId', populate: { path: 'userId', select: 'name email' } });
+
+  res.status(201).json({
+    success: true,
+    message: 'Application approved. Student account activated and internship record created.',
+    data: populated,
+    application: {
+      _id: application._id,
+      status: application.status,
+      reviewedAt: application.reviewedAt,
+      reviewNotes: application.reviewNotes,
+    },
+    internCode,
+    assignedCoursesCount,
+    emailSent: mailResult.emailSent,
+    smtpConfigured: mailResult.smtpConfigured,
+    ...(mailResult.error && mailResult.smtpConfigured ? { emailError: mailResult.error } : {}),
+  });
+});
+
+export const rejectApplication = asyncHandler(async (req: Request, res: Response) => {
+  const applicationId = ensureValidObjectId(req.params.id, 'applicationId');
+  const application = await InternshipApplication.findById(applicationId);
+  if (!application) {
+    throw new AppError(404, 'Application not found', 'NOT_FOUND');
+  }
+  if (application.status !== 'Pending') {
+    throw new AppError(
+      400,
+      `Application has already been ${application.status.toLowerCase()}.`,
+      'APPLICATION_ALREADY_REVIEWED'
+    );
+  }
+
+  const user = await User.findById(application.userId).select('name email');
+
+  application.status = 'Rejected';
+  application.reviewedBy = req.user!._id;
+  application.reviewedAt = new Date();
+  application.reviewNotes = req.body.reviewNotes || 'Application not approved';
+  await application.save();
+
+  await User.updateOne({ _id: application.userId }, { $set: { isActive: false } });
+
+  await recordAuditLog({
+    req,
+    action: 'INTERNSHIP_APPLICATION_REJECTED',
+    resourceType: 'InternshipApplication',
+    resourceId: application._id,
+    details: { email: user?.email, reviewNotes: application.reviewNotes },
+  });
+
+  const mailResult = user
+    ? await sendPortalEmail({
+        to: user.email,
+        subject: 'Update on Your Elite CareerHub Internship Application',
+        recipientName: user.name,
+        badge: 'Application Update',
+        heading: 'Update on Your Internship Application',
+        paragraphs: [
+          'Thank you for your interest in an internship with Elite Digital Solutions through Elite CareerHub.',
+          'After reviewing your application, we are unable to approve it at this time. Your account will remain inactive.',
+          'You may contact the Elite Digital Solutions team for further guidance.',
+        ],
+        ctaLabel: 'Elite CareerHub',
+        ctaUrl: `${getPortalBaseUrl()}/login`,
+      })
+    : { emailSent: false, smtpConfigured: isEmailConfigured() };
+
+  res.json({
+    success: true,
+    message: 'Application rejected. The applicant account remains inactive.',
+    data: application,
+    emailSent: mailResult.emailSent,
+    smtpConfigured: mailResult.smtpConfigured,
+  });
 });
 
 export const getInternDetail = asyncHandler(async (req: Request, res: Response) => {

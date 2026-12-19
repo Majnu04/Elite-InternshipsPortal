@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowRight, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Lock, Mail, ShieldCheck, UserPlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getHomePathForRole } from '../../components/shared/ProtectedRoute';
 
@@ -65,10 +65,16 @@ export const LoginPage: React.FC = () => {
             <p className="text-xs text-[#8BB5FF]">By Elite Digital Solutions</p>
           </div>
         </div>
-        <Link to="/verify-certificate" className="btn-secondary px-3 py-2 text-xs">
-          <ShieldCheck className="h-4 w-4 text-[#22C55E]" />
-          Verify Certificate
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/apply" className="btn-primary px-3 py-2 text-xs">
+            <UserPlus className="h-4 w-4" />
+            Apply for Internship
+          </Link>
+          <Link to="/verify-certificate" className="btn-secondary px-3 py-2 text-xs">
+            <ShieldCheck className="h-4 w-4 text-[#22C55E]" />
+            Verify Certificate
+          </Link>
+        </div>
       </header>
 
       <main className="mx-auto my-8 w-full max-w-md sm:my-10">
@@ -156,8 +162,20 @@ export const LoginPage: React.FC = () => {
             </button>
           </form>
 
-          <div className="mt-6 border-t border-[#1E293B] pt-4 text-xs text-[#9CA3AF]">
-            Student accounts are provisioned exclusively by authorized Elite Digital Solutions administrators. Public self-registration is disabled.
+          <div className="mt-5 border-t border-[#1E293B] pt-4">
+            <p className="mb-2 text-xs text-[#9CA3AF]">
+              Looking to join our internship programme? Submit your details online (unpaid,
+              mentor-guided programme).
+            </p>
+            <Link to="/apply" className="btn-secondary w-full py-2.5 text-sm">
+              <UserPlus className="h-4 w-4" />
+              Apply for Internship
+            </Link>
+          </div>
+
+          <div className="mt-4 text-xs text-[#9CA3AF]">
+            New applicants can submit an internship application. Student accounts are activated by
+            authorized Elite Digital Solutions administrators after review.
           </div>
         </div>
       </main>

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import {
+  applyForInternship,
   changePassword,
   forgotPassword,
   getMe,
@@ -12,6 +13,7 @@ import {
 import { authenticate } from '../middleware/auth';
 import { validateBody } from '../middleware/validate';
 import {
+  applyInternshipSchema,
   changePasswordSchema,
   forgotPasswordSchema,
   loginSchema,
@@ -32,7 +34,20 @@ const authLimiter = rateLimit({
   },
 });
 
+const applicationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many application attempts. Please try again later.',
+    code: 'RATE_LIMITED',
+  },
+});
+
 router.post('/login', authLimiter, validateBody(loginSchema), login);
+router.post('/apply', applicationLimiter, validateBody(applyInternshipSchema), applyForInternship);
 router.post('/refresh', refreshSession);
 router.post('/logout', authenticate, logout);
 router.post('/forgot-password', authLimiter, validateBody(forgotPasswordSchema), forgotPassword);

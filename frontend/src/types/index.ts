@@ -63,3 +63,32 @@ export interface PaginationMeta {
   total: number;
   totalPages: number;
 }
+
+export type ApplicationStatus = 'Pending' | 'Approved' | 'Rejected';
+
+export interface InternshipApplication {
+  _id: string;
+  userId: {
+    _id?: string;
+    name: string;
+    email: string;
+    isActive?: boolean;
+    lastLoginAt?: string;
+    createdAt?: string;
+  } | null;
+  phone: string;
+  college: string;
+  department: string;
+  degree: string;
+  graduationYear: number;
+  internshipRole: string;
+  technologyDomain: string;
+  mode: InternshipMode;
+  preferredDurationLabel: string;
+  motivation?: string;
+  status: ApplicationStatus;
+  reviewedAt?: string;
+  reviewNotes?: string;
+  internId?: { _id: string; internCode?: string; status?: string } | string | null;
+  createdAt: string;
+}

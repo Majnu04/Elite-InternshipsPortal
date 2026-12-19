@@ -9,6 +9,7 @@ import {
   Briefcase,
   CheckSquare,
   ClipboardCheck,
+  ClipboardList,
   FileBadge,
   FileText,
   FolderOpen,
@@ -37,6 +38,7 @@ interface NavItem {
 
 const ADMIN_NAV: NavItem[] = [
   { label: 'Overview', to: '/admin', icon: LayoutDashboard, end: true },
+  { label: 'Applications', to: '/admin/applications', icon: ClipboardList },
   { label: 'Intern Management', to: '/admin/interns', icon: Users },
   { label: 'Internship Programs', to: '/admin/programs', icon: Briefcase },
   { label: 'Internship Batches', to: '/admin/batches', icon: Layers },

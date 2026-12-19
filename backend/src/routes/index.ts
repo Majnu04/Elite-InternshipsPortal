@@ -11,10 +11,12 @@ import { uploadMiddleware } from '../middleware/upload';
 import { createAdminUserSchema } from '../validators/auth.validator';
 import {
   acceptOfferSchema,
+  approveApplicationSchema,
   createBatchSchema,
   createInternSchema,
   createProgramSchema,
   offerLetterSchema,
+  rejectApplicationSchema,
   sendInternEmailSchema,
   updateInternSchema,
   updateSettingsSchema,
@@ -41,6 +43,21 @@ router.use(authenticate);
 // Admin Overview, Analytics, Interns, Users, Settings, Audit Logs
 router.get('/admin/dashboard', authorizeRoles(...ADMIN_ROLES), adminCtrl.getAdminDashboard);
 router.get('/admin/analytics', authorizeRoles(...ADMIN_ROLES), adminCtrl.getAdminAnalytics);
+// Internship Applications Review (submitted publicly via /api/auth/apply)
+router.get('/admin/applications', authorizeRoles(...ADMIN_ROLES), adminCtrl.listApplications);
+router.post(
+  '/admin/applications/:id/approve',
+  authorizeRoles(...ADMIN_ROLES),
+  validateBody(approveApplicationSchema),
+  adminCtrl.approveApplication
+);
+router.post(
+  '/admin/applications/:id/reject',
+  authorizeRoles(...ADMIN_ROLES),
+  validateBody(rejectApplicationSchema),
+  adminCtrl.rejectApplication
+);
+
 router.get('/admin/interns', authorizeRoles(...STAFF_ROLES), adminCtrl.listInterns);
 router.post(
   '/admin/interns',

@@ -18,6 +18,7 @@ const lazyNamed = <
 ) => lazy(() => loader().then((m) => ({ default: m[exportName] })));
 
 // Public / Auth secondary routes
+const ApplyPage = lazyNamed(() => import('./pages/auth/ApplyPage'), 'ApplyPage');
 const ForgotPasswordPage = lazyNamed(
   () => import('./pages/auth/ForgotPasswordPage'),
   'ForgotPasswordPage'
@@ -43,6 +44,10 @@ const AdminAnalyticsPage = lazyNamed(
 const AdminInternsPage = lazyNamed(
   () => import('./pages/admin/AdminInternsPage'),
   'AdminInternsPage'
+);
+const AdminApplicationsPage = lazyNamed(
+  () => import('./pages/admin/AdminApplicationsPage'),
+  'AdminApplicationsPage'
 );
 const AdminInternDetailPage = lazyNamed(
   () => import('./pages/admin/AdminInternDetailPage'),
@@ -216,6 +221,7 @@ export const App: React.FC = () => {
             <Routes>
               <Route path="/" element={<RootRedirect />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/apply" element={<ApplyPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/verify-certificate" element={<VerifyCertificatePage />} />
@@ -230,6 +236,7 @@ export const App: React.FC = () => {
                       <Suspense fallback={<RouteLoader />}>
                         <Routes>
                           <Route index element={<AdminDashboardPage />} />
+                          <Route path="applications" element={<AdminApplicationsPage />} />
                           <Route path="interns" element={<AdminInternsPage />} />
                           <Route path="interns/:id" element={<AdminInternDetailPage />} />
                           <Route path="programs" element={<AdminProgramsPage />} />

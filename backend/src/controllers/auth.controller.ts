@@ -5,6 +5,7 @@ import { env } from '../config/env';
 import { User } from '../models/User';
 import { Intern } from '../models/Intern';
 import { Mentor } from '../models/Mentor';
+import { InternshipApplication } from '../models/InternshipApplication';
 import { recordAuditLog } from '../services/audit.service';
 import { getPortalBaseUrl, isEmailConfigured, sendPortalEmail } from '../services/email.service';
 import { AppError, asyncHandler } from '../utils/errors';
@@ -42,15 +43,38 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
   }
 
   if (!user.isActive) {
+    let applicationStatus: string | undefined;
+    if (user.role === 'STUDENT') {
+      const application = await InternshipApplication.findOne({ userId: user._id })
+        .select('status')
+        .lean();
+      applicationStatus = application?.status;
+    }
+
     await recordAuditLog({
       req,
       actorId: user._id,
       actorEmail: user.email,
       actorRole: user.role,
-      action: 'AUTH_LOGIN_BLOCKED_INACTIVE',
+      action: applicationStatus === 'Pending' ? 'AUTH_LOGIN_BLOCKED_PENDING_APPROVAL' : 'AUTH_LOGIN_BLOCKED_INACTIVE',
       resourceType: 'User',
       resourceId: user._id,
     });
+
+    if (applicationStatus === 'Pending') {
+      throw new AppError(
+        403,
+        'Your internship application is pending administrator approval. You will be able to sign in once your account is activated.',
+        'APPLICATION_PENDING'
+      );
+    }
+    if (applicationStatus === 'Rejected') {
+      throw new AppError(
+        403,
+        'Your internship application was not approved. Please contact the administrator for more information.',
+        'APPLICATION_REJECTED'
+      );
+    }
     throw new AppError(403, 'Account is deactivated. Contact administrator.', 'ACCOUNT_INACTIVE');
   }
 
@@ -177,6 +201,128 @@ export const logout = asyncHandler(async (req: Request, res: Response) => {
   }
 
   res.json({ success: true, message: 'Logged out successfully' });
+});
+
+export const applyForInternship = asyncHandler(async (req: Request, res: Response) => {
+  const body = req.body as {
+    name: string;
+    email: string;
+    password: string;
+    phone: string;
+    college: string;
+    department: string;
+    degree: string;
+    graduationYear: number;
+    internshipRole: string;
+    technologyDomain: string;
+    mode: 'Remote' | 'Hybrid' | 'On-site';
+    preferredDurationLabel: string;
+    motivation: string;
+  };
+
+  const existingUser = await User.findOne({ email: body.email });
+  if (existingUser) {
+    throw new AppError(
+      409,
+      'An account with this email already exists. Please sign in or contact the administrator.',
+      'EMAIL_EXISTS'
+    );
+  }
+
+  const passwordHash = await bcrypt.hash(body.password, 12);
+
+  let user;
+  try {
+    user = await User.create({
+      name: body.name,
+      email: body.email,
+      passwordHash,
+      role: 'STUDENT',
+      isActive: false,
+      mustChangePassword: false,
+    });
+  } catch (err) {
+    if ((err as { code?: number })?.code === 11000) {
+      throw new AppError(
+        409,
+        'An account with this email already exists. Please sign in or contact the administrator.',
+        'EMAIL_EXISTS'
+      );
+    }
+    throw err;
+  }
+
+  try {
+    const application = await InternshipApplication.create({
+      userId: user._id,
+      phone: body.phone,
+      college: body.college,
+      department: body.department,
+      degree: body.degree,
+      graduationYear: body.graduationYear,
+      internshipRole: body.internshipRole,
+      technologyDomain: body.technologyDomain,
+      mode: body.mode,
+      preferredDurationLabel: body.preferredDurationLabel,
+      motivation: body.motivation,
+      status: 'Pending',
+    });
+
+    await recordAuditLog({
+      req,
+      actorId: user._id,
+      actorEmail: user.email,
+      actorRole: user.role,
+      action: 'INTERNSHIP_APPLICATION_SUBMITTED',
+      resourceType: 'InternshipApplication',
+      resourceId: application._id,
+      details: {
+        internshipRole: body.internshipRole,
+        technologyDomain: body.technologyDomain,
+        mode: body.mode,
+        preferredDurationLabel: body.preferredDurationLabel,
+      },
+    });
+
+    const mailResult = await sendPortalEmail({
+      to: user.email,
+      subject: 'Internship Application Received - Elite CareerHub',
+      recipientName: user.name,
+      badge: 'Application Received',
+      heading: 'Your Internship Application Has Been Received',
+      paragraphs: [
+        'Thank you for applying for an internship with Elite Digital Solutions through Elite CareerHub.',
+        'Your application is currently pending review by our team. You will be able to sign in to Elite CareerHub only after an administrator approves your application and activates your account.',
+        'If your application is approved, you will receive a confirmation email with your next steps.',
+      ],
+      details: [
+        { label: 'Applicant Name', value: user.name },
+        { label: 'Internship Role', value: body.internshipRole },
+        { label: 'Technology Domain', value: body.technologyDomain },
+        { label: 'Mode', value: body.mode },
+        { label: 'Status', value: 'Pending Administrator Approval' },
+      ],
+      ctaLabel: 'Elite CareerHub',
+      ctaUrl: `${getPortalBaseUrl()}/login`,
+    });
+
+    res.status(201).json({
+      success: true,
+      message:
+        'Application submitted successfully. Your account will be activated after administrator approval.',
+      data: {
+        applicationId: String(application._id),
+        status: application.status,
+        name: user.name,
+        email: user.email,
+      },
+      emailSent: mailResult.emailSent,
+      smtpConfigured: mailResult.smtpConfigured,
+    });
+  } catch (err) {
+    await User.deleteOne({ _id: user._id });
+    throw err;
+  }
 });
 
 export const getMe = asyncHandler(async (req: Request, res: Response) => {

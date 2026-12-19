@@ -66,6 +66,7 @@ export function getStatusVariant(
     case 'Selected':
       return 'info';
     case 'On Hold':
+    case 'Pending':
     case 'Revision Required':
     case 'Revised':
     case 'Late':

@@ -34,6 +34,27 @@ export const createInternSchema = z
     path: ['password'],
   });
 
+export const approveApplicationSchema = z.object({
+  startDate: z.string().trim().optional().or(z.literal('')),
+  endDate: z.string().trim().optional().or(z.literal('')),
+  durationLabel: z.string().min(2).max(80).trim().optional(),
+  internshipRole: z.string().min(2).max(150).trim().optional(),
+  technologyDomain: z.string().min(2).max(120).trim().optional(),
+  mode: z.enum(['Remote', 'Hybrid', 'On-site']).optional(),
+  programId: z.string().trim().optional().or(z.literal('')),
+  batchId: z.string().trim().optional().or(z.literal('')),
+  mentorId: z.string().trim().optional().or(z.literal('')),
+  status: z
+    .enum(['Selected', 'Offered', 'Accepted', 'Active', 'On Hold'])
+    .optional()
+    .default('Selected'),
+  reviewNotes: z.string().max(1000).trim().optional().default(''),
+});
+
+export const rejectApplicationSchema = z.object({
+  reviewNotes: z.string().max(1000).trim().optional().default(''),
+});
+
 export const updateInternSchema = z.object({
   name: z.string().min(2).max(120).trim().optional(),
   phone: z.string().max(30).trim().optional(),

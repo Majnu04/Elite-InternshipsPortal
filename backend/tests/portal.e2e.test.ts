@@ -696,4 +696,124 @@ describe('Elite CareerHub - Full End-to-End Integration Suite', () => {
     expect(customOfferRes.body.data.referenceId).toContain('2026-10-');
     expect(String(customOfferRes.body.data.offerMetadata.issueDate)).toContain('2026-10-05');
   });
+
+  it('23. Public internship application requires admin approval before portal login; rejection keeps account inactive', async () => {
+    const applicantPass = 'ApplyPass!2026';
+    const applyPayload = {
+      name: 'Priya Applicant',
+      email: 'priya.applicant@student.edu',
+      password: applicantPass,
+      phone: '+91 90000 11111',
+      college: 'Elite Institute of Technology',
+      department: 'CSE',
+      degree: 'B.Tech',
+      graduationYear: 2026,
+      internshipRole: 'Full Stack Developer Intern',
+      technologyDomain: 'Full Stack Web Development',
+      mode: 'Remote',
+      preferredDurationLabel: '2 Months (8 Weeks)',
+      motivation: 'I want to build production web applications.',
+    };
+
+    const applyRes = await request(app).post('/api/auth/apply').send(applyPayload);
+    expect(applyRes.status).toBe(201);
+    expect(applyRes.body.success).toBe(true);
+    expect(applyRes.body.data.status).toBe('Pending');
+    expect(applyRes.body.data.email).toBe(applyPayload.email);
+    expect(applyRes.body.data.applicationId).toBeTruthy();
+    const app1Id = applyRes.body.data.applicationId as string;
+
+    // Duplicate application with the same email is blocked
+    const duplicateRes = await request(app).post('/api/auth/apply').send(applyPayload);
+    expect(duplicateRes.status).toBe(409);
+    expect(duplicateRes.body.code).toBe('EMAIL_EXISTS');
+
+    // Pending applicant cannot sign in yet
+    const pendingLogin = await request(app).post('/api/auth/login').send({
+      email: applyPayload.email,
+      password: applicantPass,
+    });
+    expect(pendingLogin.status).toBe(403);
+    expect(pendingLogin.body.code).toBe('APPLICATION_PENDING');
+
+    // Only admins can review applications
+    const forbiddenList = await request(app)
+      .get('/api/admin/applications')
+      .set('Authorization', `Bearer ${student1Token}`);
+    expect(forbiddenList.status).toBe(403);
+
+    const listRes = await request(app)
+      .get('/api/admin/applications?status=Pending&search=priya.applicant@student.edu')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.data.items.some((item: { _id: string }) => item._id === app1Id)).toBe(true);
+    expect(listRes.body.data.counts.pending).toBeGreaterThanOrEqual(1);
+
+    const approveRes = await request(app)
+      .post(`/api/admin/applications/${app1Id}/approve`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        durationLabel: '2 Months (8 Weeks)',
+        startDate: '2026-12-20',
+        endDate: '2027-02-14',
+        status: 'Selected',
+        reviewNotes: 'Approved after application review',
+      });
+    expect(approveRes.status).toBe(201);
+    expect(approveRes.body.success).toBe(true);
+    expect(approveRes.body.internCode).toMatch(/^EDS-/);
+    expect(approveRes.body.application.status).toBe('Approved');
+    expect(approveRes.body.data.userId.email).toBe(applyPayload.email);
+    expect(approveRes.body.data.userId.isActive).toBe(true);
+    expect(approveRes.body.data.internshipRole).toBe(applyPayload.internshipRole);
+    expect(approveRes.body.data.technologyDomain).toBe(applyPayload.technologyDomain);
+
+    // Re-approving an already reviewed application is rejected
+    const reapproveRes = await request(app)
+      .post(`/api/admin/applications/${app1Id}/approve`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({});
+    expect(reapproveRes.status).toBe(400);
+    expect(reapproveRes.body.code).toBe('APPLICATION_ALREADY_REVIEWED');
+
+    // Approved student can now sign in and access the student portal
+    const approvedLogin = await request(app).post('/api/auth/login').send({
+      email: applyPayload.email,
+      password: applicantPass,
+    });
+    expect(approvedLogin.status).toBe(200);
+    expect(approvedLogin.body.data.user.role).toBe('STUDENT');
+    expect(approvedLogin.body.data.user.isActive).toBe(true);
+    const approvedToken = approvedLogin.body.data.accessToken as string;
+    const studentDashboard = await request(app)
+      .get('/api/student/dashboard')
+      .set('Authorization', `Bearer ${approvedToken}`);
+    expect(studentDashboard.status).toBe(200);
+
+    // Second applicant rejected by admin stays inactive and blocked
+    const secondPayload = {
+      ...applyPayload,
+      name: 'Rejected Applicant',
+      email: 'rejected.applicant@student.edu',
+      internshipRole: 'Frontend Developer Intern',
+      technologyDomain: 'Frontend Development',
+    };
+    const secondApply = await request(app).post('/api/auth/apply').send(secondPayload);
+    expect(secondApply.status).toBe(201);
+    const app2Id = secondApply.body.data.applicationId as string;
+
+    const rejectRes = await request(app)
+      .post(`/api/admin/applications/${app2Id}/reject`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ reviewNotes: 'Does not meet current cohort requirements' });
+    expect(rejectRes.status).toBe(200);
+    expect(rejectRes.body.data.status).toBe('Rejected');
+
+    const rejectedLogin = await request(app).post('/api/auth/login').send({
+      email: secondPayload.email,
+      password: applicantPass,
+    });
+    expect(rejectedLogin.status).toBe(403);
+    expect(rejectedLogin.body.code).toBe('APPLICATION_REJECTED');
+  });
 });
