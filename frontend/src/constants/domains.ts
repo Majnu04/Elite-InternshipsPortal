@@ -86,3 +86,68 @@ export function describeDateSpan(startDateIso?: string, endDateIso?: string): st
   const approxWeeks = Math.max(1, Math.round(diffDays / 7));
   return `Actual date span: ${approxMonths} month${approxMonths > 1 ? 's' : ''} (~${approxWeeks} weeks / ${diffDays} days)`;
 }
+
+/**
+ * Normalize legacy week-only or month-only duration strings to canonical presets.
+ */
+export function normalizeToPresetDuration(raw?: string): string {
+  const val = (raw || '').trim();
+  const low = val.toLowerCase();
+  if (
+    !val ||
+    low === '16 weeks' ||
+    low === '16 weeks (4 months)' ||
+    low === '4 months' ||
+    low === '4 months (16 weeks)'
+  ) {
+    return '4 Months (16 Weeks)';
+  }
+  if (
+    low === '12 weeks' ||
+    low === '12 weeks (3 months)' ||
+    low === '3 months' ||
+    low === '3 months (12 weeks)'
+  ) {
+    return '3 Months (12 Weeks)';
+  }
+  if (
+    low === '8 weeks' ||
+    low === '8 weeks (2 months)' ||
+    low === '2 months' ||
+    low === '2 months (8 weeks)'
+  ) {
+    return '2 Months (8 Weeks)';
+  }
+  if (
+    low === '4 weeks' ||
+    low === '4 weeks (1 month)' ||
+    low === '1 month' ||
+    low === '1 month (4 weeks)'
+  ) {
+    return '1 Month (4 Weeks)';
+  }
+  return val;
+}
+
+/**
+ * Format a Date/ISO value (or today when omitted) as an HTML date input string (YYYY-MM-DD).
+ */
+export function toDateInputValue(value?: string | Date | null): string {
+  if (!value) {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  if (typeof value === 'string') {
+    const match = value.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (match) return match[1];
+  }
+  const dt = new Date(value);
+  if (Number.isNaN(dt.getTime())) return '';
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}

@@ -193,7 +193,10 @@ export const StudentDocumentsPage: React.FC = () => {
                   </h3>
                   <p className="mt-0.5 text-xs text-[#9CA3AF]">
                     {doc.referenceId ? `${doc.referenceId} • ` : ''}
-                    {formatBytes(doc.sizeBytes)} • {formatDate(doc.createdAt)}
+                    {formatBytes(doc.sizeBytes)} •{' '}
+                    {isOffer
+                      ? `Offer Date ${formatDate(doc.offerMetadata?.issueDate || doc.createdAt)}`
+                      : formatDate(doc.createdAt)}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2 sm:flex-col sm:items-end">

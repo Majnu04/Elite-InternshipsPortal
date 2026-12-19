@@ -19,6 +19,7 @@ import { apiRequest, downloadProtectedFile } from '../../services/api';
 import { ErrorState, LoadingState, PageHeader, StatCard } from '../../components/ui/StateBlocks';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
+import { OfferLetterModal } from '../../components/admin/OfferLetterModal';
 import { formatDate, formatDateTime, getStatusVariant } from '../../utils/format';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -37,6 +38,7 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
   const queryClient = useQueryClient();
 
   const [editOpen, setEditOpen] = useState(false);
+  const [offerOpen, setOfferOpen] = useState(false);
   const [assignCourseOpen, setAssignCourseOpen] = useState(false);
   const [selectedCourseId, setSelectedCourseId] = useState('');
   const [emailOpen, setEmailOpen] = useState(false);
@@ -124,24 +126,6 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
       setActionMsg('Account activation status updated.');
     },
     onError: (err) => setActionErr(err instanceof Error ? err.message : 'Failed to toggle status'),
-  });
-
-  const offerLetterMutation = useMutation({
-    mutationFn: () =>
-      apiRequest<{ emailSent?: boolean; smtpConfigured?: boolean }>('/documents/offer-letter', {
-        method: 'POST',
-        body: JSON.stringify({ internId: id, authorizeSignatureStamp: true }),
-      }),
-    onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ['intern-detail', id] });
-      setActionErr(null);
-      setActionMsg(
-        res?.emailSent
-          ? 'Official Offer Letter PDF generated, issued, and emailed to the student.'
-          : 'Official Offer Letter PDF generated and issued.'
-      );
-    },
-    onError: (err) => setActionErr(err instanceof Error ? err.message : 'Offer letter failed'),
   });
 
   const emailMutation = useMutation({
@@ -232,6 +216,9 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
   const metrics = d.metrics;
   const isAccountActive = intern.userId?.isActive !== false;
 
+  const latestOfferDoc =
+    d.documents.find((doc: any) => doc.category === 'Offer Letters') || null;
+
   return (
     <div>
       <Link
@@ -262,12 +249,11 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
               </button>
               <button
                 type="button"
-                onClick={() => offerLetterMutation.mutate()}
-                disabled={offerLetterMutation.isPending}
+                onClick={() => setOfferOpen(true)}
                 className="btn-secondary text-xs"
               >
                 <FileBadge className="h-3.5 w-3.5" />
-                {offerLetterMutation.isPending ? 'Generating...' : 'Generate Offer Letter'}
+                {latestOfferDoc ? 'Revise Offer Letter' : 'Generate Offer Letter'}
               </button>
               <button
                 type="button"
@@ -516,7 +502,10 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
                   (p: any) => String(p.courseId?._id || p.courseId) === String(enr.courseId?._id)
                 );
                 const pct = prog?.progressPercentage ?? 0;
-                return (
+                const latestOfferDoc =
+    d.documents.find((doc: any) => doc.category === 'Offer Letters') || null;
+
+  return (
                   <div key={enr._id} className="rounded-xl border border-[#1E293B] bg-[#020617] p-3">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-semibold text-white">{enr.courseId?.title}</span>
@@ -600,6 +589,9 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
                   <p className="truncate font-semibold text-white">{doc.title}</p>
                   <p className="truncate text-[#9CA3AF]">
                     {doc.category} {doc.referenceId ? `• ${doc.referenceId}` : ''}
+                    {doc.offerMetadata?.issueDate
+                      ? ` • Offer Date ${formatDate(doc.offerMetadata.issueDate)}`
+                      : ''}
                     {doc.offerMetadata?.acceptedAt ? ` • Accepted ${formatDate(doc.offerMetadata.acceptedAt)}` : ''}
                   </p>
                 </div>
@@ -955,6 +947,22 @@ export const AdminInternDetailPage: React.FC<{ backTo?: string }> = ({
           </div>
         </form>
       </Modal>
+
+      {/* Generate / Revise Offer Letter Modal */}
+      <OfferLetterModal
+        open={offerOpen}
+        onClose={() => setOfferOpen(false)}
+        fixedIntern={intern}
+        initialOfferDoc={latestOfferDoc}
+        onSuccess={(res) => {
+          setActionErr(null);
+          setActionMsg(
+            res?.emailSent
+              ? 'Official Offer Letter PDF generated, issued, and emailed to the student.'
+              : 'Official Offer Letter PDF generated and issued.'
+          );
+        }}
+      />
 
       {/* Assign Course Modal */}
       <Modal

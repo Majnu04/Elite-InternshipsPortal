@@ -668,11 +668,32 @@ describe('Elite CareerHub - Full End-to-End Integration Suite', () => {
       .patch(`/api/admin/interns/${intern2Id}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
-        durationLabel: '16 Weeks (4 Months)',
+        durationLabel: '4 Months (16 Weeks)',
         startDate: '2026-12-14',
         endDate: '2027-04-14',
       });
     expect(fourMonthRes.status).toBe(200);
-    expect(fourMonthRes.body.data.durationLabel).toBe('16 Weeks (4 Months)');
+    expect(fourMonthRes.body.data.durationLabel).toBe('4 Months (16 Weeks)');
+
+    const badIssueDateRes = await request(app)
+      .post('/api/documents/offer-letter')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ internId: intern2Id, issueDate: 'not-a-date' });
+    expect(badIssueDateRes.status).toBe(400);
+
+    const customOfferRes = await request(app)
+      .post('/api/documents/offer-letter')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        internId: intern2Id,
+        issueDate: '2026-10-05',
+        startDate: '2026-12-14',
+        endDate: '2027-04-14',
+        durationLabel: '4 Months (16 Weeks)',
+        authorizeSignatureStamp: true,
+      });
+    expect(customOfferRes.status).toBe(201);
+    expect(customOfferRes.body.data.referenceId).toContain('2026-10-');
+    expect(String(customOfferRes.body.data.offerMetadata.issueDate)).toContain('2026-10-05');
   });
 });

@@ -92,14 +92,21 @@ function resolveAsset(filename: 'logo.png' | 'signature.png' | 'stamp.png'): Buf
 
 function formatDDMMYYYY(d: Date): string {
   const dt = new Date(d);
-  const dd = String(dt.getDate()).padStart(2, '0');
-  const mm = String(dt.getMonth() + 1).padStart(2, '0');
-  const yyyy = dt.getFullYear();
+  if (Number.isNaN(dt.getTime())) return '—';
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).formatToParts(dt);
+  const dd = parts.find((p) => p.type === 'day')?.value || '01';
+  const mm = parts.find((p) => p.type === 'month')?.value || '01';
+  const yyyy = parts.find((p) => p.type === 'year')?.value || '1970';
   return `${dd}/${mm}/${yyyy}`;
 }
 
 function formatWeekday(d: Date): string {
-  return new Date(d).toLocaleDateString('en-IN', { weekday: 'long' });
+  return new Date(d).toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'Asia/Kolkata' });
 }
 
 function formatLongDate(d: Date): string {
@@ -107,6 +114,7 @@ function formatLongDate(d: Date): string {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
+    timeZone: 'Asia/Kolkata',
   });
 }
 

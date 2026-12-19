@@ -49,6 +49,16 @@ async function canAccessDocument(req: Request, doc: InstanceType<typeof Document
   return false;
 }
 
+function parseDateInput(raw: string, fieldName: string): Date {
+  const trimmed = raw.trim();
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? `${trimmed}T12:00:00.000Z` : trimmed;
+  const parsed = new Date(normalized);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new AppError(400, `Invalid ${fieldName}`, 'INVALID_DATE');
+  }
+  return parsed;
+}
+
 export const generateOfferLetter = asyncHandler(async (req: Request, res: Response) => {
   const {
     internId,
@@ -86,11 +96,11 @@ export const generateOfferLetter = asyncHandler(async (req: Request, res: Respon
 
   let internPeriodUpdated = false;
   if (startDate) {
-    intern.startDate = new Date(startDate);
+    intern.startDate = parseDateInput(startDate, 'startDate');
     internPeriodUpdated = true;
   }
   if (endDate) {
-    intern.endDate = new Date(endDate);
+    intern.endDate = parseDateInput(endDate, 'endDate');
     internPeriodUpdated = true;
   }
   if (durationLabel && durationLabel.trim()) {
@@ -110,10 +120,19 @@ export const generateOfferLetter = asyncHandler(async (req: Request, res: Respon
   }).sort({ createdAt: -1 });
 
   const nextVersion = existingOffer ? existingOffer.version + 1 : 1;
-  const issuedOn = issueDate ? new Date(issueDate) : new Date();
+  const issuedOn = issueDate ? parseDateInput(issueDate, 'issueDate') : new Date();
   const refPrefix = settings.offerLetterPrefix || 'EDS/OL';
   const refSeq = String((await DocumentRecord.countDocuments({ category: 'Offer Letters' })) + 1).padStart(2, '0');
-  const dateSegment = `${issuedOn.getFullYear()}-${String(issuedOn.getMonth() + 1).padStart(2, '0')}`;
+  const istParts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    month: '2-digit',
+    year: 'numeric',
+  }).formatToParts(issuedOn);
+  const istYear = istParts.find((p) => p.type === 'year')?.value || String(issuedOn.getUTCFullYear());
+  const istMonth =
+    istParts.find((p) => p.type === 'month')?.value ||
+    String(issuedOn.getUTCMonth() + 1).padStart(2, '0');
+  const dateSegment = `${istYear}-${istMonth}`;
   const referenceId = `${refPrefix}/${dateSegment}-${refSeq}${nextVersion > 1 ? `-V${nextVersion}` : ''}`;
 
   const resolvedMonthlyStipend =
@@ -122,7 +141,7 @@ export const generateOfferLetter = asyncHandler(async (req: Request, res: Respon
     engagementType ||
     intern.engagementType ||
     (resolvedMonthlyStipend > 0 ? 'Fixed-term Internship (Stipend-based)' : 'Fixed-term Internship');
-  const validTillDate = offerValidTill ? new Date(offerValidTill) : undefined;
+  const validTillDate = offerValidTill ? parseDateInput(offerValidTill, 'offerValidTill') : undefined;
   const includeSig =
     authorizeSignatureStamp !== undefined
       ? Boolean(authorizeSignatureStamp)
@@ -275,6 +294,15 @@ export const generateOfferLetter = asyncHandler(async (req: Request, res: Respon
     ],
     details: [
       { label: 'Reference ID', value: referenceId },
+      {
+        label: 'Offer Date',
+        value: issuedOn.toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          timeZone: 'Asia/Kolkata',
+        }),
+      },
       { label: 'Intern ID', value: intern.internCode },
       { label: 'Role', value: intern.internshipRole },
       { label: 'Domain', value: intern.technologyDomain },
