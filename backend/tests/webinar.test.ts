@@ -259,6 +259,43 @@ describe('Webinar & Event Invitation Manager Suite', () => {
 
     const dbReg = await WebinarRegistration.findById(kiran._id);
     reg1Token = dbReg!.unsubscribeToken;
+
+    // Add student manually & guard against duplicate unless updateIfExists is enabled
+    const manualRes = await request(app)
+      .post(`/api/admin/webinars/${webinarId}/registrations`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        fullName: 'Manual Student',
+        email: 'manual.student@uni.edu',
+        phone: '+91 90000 12345',
+        collegeName: 'VR Siddhartha',
+        department: 'CSE',
+        yearOfStudy: '3rd Year',
+        location: 'Vijayawada',
+      });
+    expect(manualRes.status).toBe(201);
+    expect(manualRes.body.data.importedFrom).toBe('manual');
+
+    const dupManualRes = await request(app)
+      .post(`/api/admin/webinars/${webinarId}/registrations`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        fullName: 'Manual Student',
+        email: 'manual.student@uni.edu',
+      });
+    expect(dupManualRes.status).toBe(409);
+
+    const updManualRes = await request(app)
+      .post(`/api/admin/webinars/${webinarId}/registrations`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        fullName: 'Manual Student Updated',
+        email: 'manual.student@uni.edu',
+        collegeName: 'JNTU',
+        updateIfExists: true,
+      });
+    expect(updManualRes.status).toBe(200);
+    expect(updManualRes.body.data.fullName).toBe('Manual Student Updated');
   });
 
   it('4. Previews emails, enforces campaign idempotency, retries failures, exports sanitized CSV, and respects unsubscribe', async () => {
@@ -272,7 +309,7 @@ describe('Webinar & Event Invitation Manager Suite', () => {
     expect(previewRes.status).toBe(200);
     expect(previewRes.body.data.html).toContain('Beyond the Degree');
 
-    // Create campaign for both students
+    // Create campaign for all three registered students (2 Excel + 1 Manual)
     const campRes = await request(app)
       .post(`/api/admin/webinars/${webinarId}/campaigns`)
       .set('Authorization', `Bearer ${adminToken}`)
@@ -283,7 +320,7 @@ describe('Webinar & Event Invitation Manager Suite', () => {
         targetMode: 'all',
       });
     expect(campRes.status).toBe(201);
-    expect(campRes.body.data.totalRecipients).toBe(2);
+    expect(campRes.body.data.totalRecipients).toBe(3);
     campaignId = campRes.body.data._id;
 
     // Starting without SMTP configured marks batch items Failed honestly with zero crashes
@@ -292,7 +329,7 @@ describe('Webinar & Event Invitation Manager Suite', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ batchSize: 10 });
     expect(startRes.status).toBe(200);
-    expect(startRes.body.data.campaign.failedCount).toBe(2);
+    expect(startRes.body.data.campaign.failedCount).toBe(3);
     expect(startRes.body.data.campaign.sentCount).toBe(0);
 
     // Retry failed requeues and processes cleanly
@@ -300,7 +337,7 @@ describe('Webinar & Event Invitation Manager Suite', () => {
       .post(`/api/admin/webinars/${webinarId}/campaigns/${campaignId}/retry-failed`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(retryRes.status).toBe(200);
-    expect(retryRes.body.data.requeuedCount).toBe(2);
+    expect(retryRes.body.data.requeuedCount).toBe(3);
 
     // Export CSV report
     const exportRes = await request(app)
@@ -331,6 +368,6 @@ describe('Webinar & Event Invitation Manager Suite', () => {
       });
     expect(secondCamp.status).toBe(201);
     expect(secondCamp.body.data.skippedCount).toBe(1);
-    expect(secondCamp.body.data.queuedCount).toBe(1);
+    expect(secondCamp.body.data.queuedCount).toBe(2);
   });
 });

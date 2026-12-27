@@ -79,6 +79,17 @@ export const updateRegistrationSchema = z.object({
     .optional(),
 });
 
+export const addManualRegistrationSchema = z.object({
+  fullName: z.string().trim().min(2).max(160),
+  email: z.string().trim().email().max(200),
+  phone: z.string().trim().max(40).optional().default(''),
+  collegeName: z.string().trim().max(240).optional().default(''),
+  department: z.string().trim().max(160).optional().default(''),
+  yearOfStudy: z.string().trim().max(80).optional().default(''),
+  location: z.string().trim().max(160).optional().default(''),
+  updateIfExists: z.boolean().optional().default(false),
+});
+
 export const previewEmailSchema = z.object({
   registrationId: z.string().optional(),
   subjectTemplate: z.string().trim().min(2).max(300),

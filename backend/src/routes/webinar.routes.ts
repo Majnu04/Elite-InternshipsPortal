@@ -4,6 +4,7 @@ import { ADMIN_ROLES, authorizeRoles } from '../middleware/auth';
 import { validateBody } from '../middleware/validate';
 import { webinarSpreadsheetUpload } from '../middleware/webinarUpload';
 import {
+  addManualRegistrationSchema,
   createCampaignSchema,
   createTemplateSchema,
   previewEmailSchema,
@@ -57,6 +58,11 @@ router.post(
   webinarCtrl.importRegistrations
 );
 router.get('/:id/registrations', webinarCtrl.listRegistrations);
+router.post(
+  '/:id/registrations',
+  validateBody(addManualRegistrationSchema),
+  webinarCtrl.addManualRegistration
+);
 router.put(
   '/:id/registrations/:registrationId',
   validateBody(updateRegistrationSchema),

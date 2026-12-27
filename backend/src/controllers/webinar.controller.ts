@@ -584,6 +584,79 @@ export const importRegistrations = asyncHandler(async (req: Request, res: Respon
   });
 });
 
+export const addManualRegistration = asyncHandler(async (req: Request, res: Response) => {
+  const id = ensureValidObjectId(req.params.id, 'webinarId');
+  const event = await WebinarEvent.findById(id).select('_id title').lean();
+  if (!event) throw new AppError(404, 'Webinar event not found', 'NOT_FOUND');
+
+  const body = req.body as {
+    fullName: string;
+    email: string;
+    phone?: string;
+    collegeName?: string;
+    department?: string;
+    yearOfStudy?: string;
+    location?: string;
+    updateIfExists?: boolean;
+  };
+  const normalizedEmail = body.email.trim().toLowerCase();
+
+  const existing = await WebinarRegistration.findOne({ eventId: id, email: normalizedEmail });
+  if (existing) {
+    if (!body.updateIfExists) {
+      throw new AppError(
+        409,
+        'A student with this email is already registered for this webinar.',
+        'DUPLICATE_EMAIL'
+      );
+    }
+    existing.fullName = body.fullName.trim();
+    existing.phone = (body.phone || '').trim();
+    existing.collegeName = (body.collegeName || '').trim();
+    existing.department = (body.department || '').trim();
+    existing.yearOfStudy = (body.yearOfStudy || '').trim();
+    existing.location = (body.location || '').trim();
+    await existing.save();
+
+    await recordAuditLog({
+      req,
+      action: 'WEBINAR_REGISTRATION_MANUAL_UPDATED',
+      resourceType: 'WebinarRegistration',
+      resourceId: existing._id,
+      details: { eventId: String(id), email: normalizedEmail },
+    });
+
+    res.json({ success: true, data: existing, updated: true });
+    return;
+  }
+
+  const optedOut = await WebinarOptOut.exists({ email: normalizedEmail });
+  const created = await WebinarRegistration.create({
+    eventId: id,
+    fullName: body.fullName.trim(),
+    email: normalizedEmail,
+    phone: (body.phone || '').trim(),
+    collegeName: (body.collegeName || '').trim(),
+    department: (body.department || '').trim(),
+    yearOfStudy: (body.yearOfStudy || '').trim(),
+    location: (body.location || '').trim(),
+    importedFrom: 'manual',
+    importBatchId: 'MANUAL',
+    invitationStatus: optedOut ? 'Unsubscribed' : 'Pending',
+    unsubscribeToken: crypto.randomBytes(18).toString('hex'),
+  });
+
+  await recordAuditLog({
+    req,
+    action: 'WEBINAR_REGISTRATION_ADDED_MANUALLY',
+    resourceType: 'WebinarRegistration',
+    resourceId: created._id,
+    details: { eventId: String(id), email: normalizedEmail },
+  });
+
+  res.status(201).json({ success: true, data: created, updated: false });
+});
+
 export const listRegistrations = asyncHandler(async (req: Request, res: Response) => {
   const id = ensureValidObjectId(req.params.id, 'webinarId');
   const { search = '', status, page = '1', limit = '25' } = req.query as Record<

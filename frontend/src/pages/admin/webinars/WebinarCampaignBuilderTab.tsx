@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, Mail, Save, Send, Users } from 'lucide-react';
+import { Eye, Mail, Save, Send, UserPlus, Users } from 'lucide-react';
 import { apiRequest } from '../../../services/api';
 import { Modal } from '../../../components/ui/Modal';
 import { Badge } from '../../../components/ui/Badge';
+import { AddManualStudentModal } from './AddManualStudentModal';
 import {
   WebinarCampaignItem,
   WebinarEventItem,
@@ -61,6 +62,7 @@ export const WebinarCampaignBuilderTab: React.FC<Props> = ({
   const [targetMode, setTargetMode] = useState<'all' | 'selected'>('all');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [excludedIds, setExcludedIds] = useState<string[]>([]);
+  const [manualOpen, setManualOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
@@ -419,6 +421,14 @@ export const WebinarCampaignBuilderTab: React.FC<Props> = ({
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-4 text-xs text-[#E5E7EB]">
+                <button
+                  type="button"
+                  onClick={() => setManualOpen(true)}
+                  className="btn-secondary px-2.5 py-1.5 text-xs"
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  Add Student Manually
+                </button>
                 <label className="flex cursor-pointer items-center gap-1.5">
                   <input
                     type="radio"
@@ -571,6 +581,13 @@ export const WebinarCampaignBuilderTab: React.FC<Props> = ({
           </div>
         </form>
       </Modal>
+      <AddManualStudentModal
+        open={manualOpen}
+        onClose={() => setManualOpen(false)}
+        eventId={selectedEventId}
+        eventTitle={events.find((e) => e._id === selectedEventId)?.title}
+        onSuccess={(message) => setStatusMsg(message)}
+      />
     </div>
   );
 };

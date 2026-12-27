@@ -8,11 +8,13 @@ import {
   Search,
   Trash2,
   Upload,
+  UserPlus,
 } from 'lucide-react';
 import { apiRequest } from '../../../services/api';
 import { Badge } from '../../../components/ui/Badge';
 import { Modal } from '../../../components/ui/Modal';
 import { EmptyState, LoadingState } from '../../../components/ui/StateBlocks';
+import { AddManualStudentModal } from './AddManualStudentModal';
 import {
   ColumnMappingField,
   ParsedSpreadsheetResponse,
@@ -56,6 +58,7 @@ export const WebinarImportTab: React.FC<Props> = ({
   const [importNotice, setImportNotice] = useState<string | null>(null);
 
   const [regSearch, setRegSearch] = useState('');
+  const [manualOpen, setManualOpen] = useState(false);
   const [editReg, setEditReg] = useState<WebinarRegistrationItem | null>(null);
   const [editForm, setEditForm] = useState({
     fullName: '',
@@ -217,7 +220,7 @@ export const WebinarImportTab: React.FC<Props> = ({
     <div className="space-y-6">
       {/* Event Selection & Upload */}
       <div className="eds-card p-5 sm:p-6">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end">
           <div>
             <label className="eds-label">Target Webinar Event</label>
             <select
@@ -262,6 +265,17 @@ export const WebinarImportTab: React.FC<Props> = ({
                 }}
               />
             </label>
+          </div>
+          <div>
+            <button
+              type="button"
+              disabled={!selectedEventId}
+              onClick={() => setManualOpen(true)}
+              className="btn-primary w-full py-2.5"
+            >
+              <UserPlus className="h-4 w-4" />
+              Add Student Manually
+            </button>
           </div>
         </div>
 
@@ -528,20 +542,30 @@ export const WebinarImportTab: React.FC<Props> = ({
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-heading text-base font-bold text-white">
-                Imported Student Registrations ({regsData?.data?.pagination?.total || 0})
+                Registered Students ({regsData?.data?.pagination?.total || 0})
               </h3>
               <p className="text-xs text-[#9CA3AF]">
-                Edit or remove individual records before launching an invitation campaign.
+                Imported via Excel/CSV or added manually. Edit or remove records before launching a campaign.
               </p>
             </div>
-            <div className="relative w-full sm:w-64">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#64748B]" />
-              <input
-                className="eds-input pl-9 text-xs"
-                placeholder="Search student, email, college..."
-                value={regSearch}
-                onChange={(e) => setRegSearch(e.target.value)}
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setManualOpen(true)}
+                className="btn-secondary px-3 py-2 text-xs"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                Add Student Manually
+              </button>
+              <div className="relative w-full sm:w-64">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#64748B]" />
+                <input
+                  className="eds-input pl-9 text-xs"
+                  placeholder="Search student, email, college..."
+                  value={regSearch}
+                  onChange={(e) => setRegSearch(e.target.value)}
+                />
+              </div>
             </div>
           </div>
 
@@ -549,9 +573,19 @@ export const WebinarImportTab: React.FC<Props> = ({
             <LoadingState label="Loading imported registrations..." />
           ) : (regsData?.data?.items || []).length === 0 ? (
             <EmptyState
-              title="No imported students for this event yet"
-              description="Upload a Google Forms .xlsx, .xls, or .csv file above to import student registrations."
+              title="No students registered for this event yet"
+              description="Upload a Google Forms .xlsx, .xls, or .csv file above or add an individual student manually."
               icon={FileSpreadsheet}
+              action={
+                <button
+                  type="button"
+                  onClick={() => setManualOpen(true)}
+                  className="btn-primary text-xs"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  Add Student Manually
+                </button>
+              }
             />
           ) : (
             <div className="overflow-x-auto rounded-xl border border-[#1E293B]">
@@ -688,6 +722,14 @@ export const WebinarImportTab: React.FC<Props> = ({
           </div>
         </form>
       </Modal>
+
+      <AddManualStudentModal
+        open={manualOpen}
+        onClose={() => setManualOpen(false)}
+        eventId={selectedEventId}
+        eventTitle={events.find((e) => e._id === selectedEventId)?.title}
+        onSuccess={(message) => setImportNotice(message)}
+      />
     </div>
   );
 };
