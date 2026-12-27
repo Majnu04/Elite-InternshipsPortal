@@ -2,9 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
+  Copy,
   Edit3,
+  ExternalLink,
   FileSpreadsheet,
+  MessageCircle,
   Search,
   Trash2,
   Upload,
@@ -16,7 +20,9 @@ import { Modal } from '../../../components/ui/Modal';
 import { EmptyState, LoadingState } from '../../../components/ui/StateBlocks';
 import { AddManualStudentModal } from './AddManualStudentModal';
 import {
+  buildWhatsAppDirectInviteUrl,
   ColumnMappingField,
+  OFFICIAL_WHATSAPP_GROUP_URL,
   ParsedSpreadsheetResponse,
   ValidationRowCandidate,
   ValidationSummaryReport,
@@ -59,6 +65,8 @@ export const WebinarImportTab: React.FC<Props> = ({
 
   const [regSearch, setRegSearch] = useState('');
   const [manualOpen, setManualOpen] = useState(false);
+  const [whatsappUrl, setWhatsappUrl] = useState(OFFICIAL_WHATSAPP_GROUP_URL);
+  const [copiedGroup, setCopiedGroup] = useState(false);
   const [editReg, setEditReg] = useState<WebinarRegistrationItem | null>(null);
   const [editForm, setEditForm] = useState({
     fullName: '',
@@ -70,13 +78,16 @@ export const WebinarImportTab: React.FC<Props> = ({
     location: '',
   });
 
+  const selectedEvent = events.find((ev) => ev._id === selectedEventId);
+
   useEffect(() => {
     setParsedFile(null);
     setMappedRows([]);
     setValidation(null);
     setParseErr(null);
     setImportNotice(null);
-  }, [selectedEventId]);
+    setWhatsappUrl(selectedEvent?.whatsappGroupUrl?.trim() || OFFICIAL_WHATSAPP_GROUP_URL);
+  }, [selectedEventId, selectedEvent?.whatsappGroupUrl]);
 
   const { data: regsData, isLoading: regsLoading } = useQuery({
     queryKey: ['admin-webinar-regs', selectedEventId, regSearch],
@@ -569,6 +580,54 @@ export const WebinarImportTab: React.FC<Props> = ({
             </div>
           </div>
 
+          <div className="mb-4 flex flex-col gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
+                <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                WhatsApp Group Invite Link (used for direct student WhatsApp messages)
+              </p>
+              <input
+                type="url"
+                className="eds-input mt-1.5 py-1.5 text-xs"
+                value={whatsappUrl}
+                onChange={(e) => setWhatsappUrl(e.target.value)}
+                placeholder="https://chat.whatsapp.com/..."
+              />
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(whatsappUrl.trim() || OFFICIAL_WHATSAPP_GROUP_URL);
+                  setCopiedGroup(true);
+                  window.setTimeout(() => setCopiedGroup(false), 2000);
+                }}
+                className="btn-secondary px-3 py-1.5 text-xs"
+              >
+                {copiedGroup ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy Group Link
+                  </>
+                )}
+              </button>
+              <a
+                href={whatsappUrl.trim() || OFFICIAL_WHATSAPP_GROUP_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-secondary px-3 py-1.5 text-xs text-emerald-300"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Open Group
+              </a>
+            </div>
+          </div>
+
           {regsLoading ? (
             <LoadingState label="Loading imported registrations..." />
           ) : (regsData?.data?.items || []).length === 0 ? (
@@ -604,7 +663,10 @@ export const WebinarImportTab: React.FC<Props> = ({
                   {(regsData?.data?.items || []).map((reg) => (
                     <tr key={reg._id}>
                       <td className="px-3 py-2.5 font-semibold text-white">{reg.fullName}</td>
-                      <td className="px-3 py-2.5 text-[#8BB5FF]">{reg.email}</td>
+                      <td className="px-3 py-2.5 text-[#8BB5FF]">
+                        <div>{reg.email}</div>
+                        {reg.phone && <div className="text-[11px] text-[#9CA3AF]">{reg.phone}</div>}
+                      </td>
                       <td className="px-3 py-2.5 text-[#C7CED9]">{reg.collegeName || '—'}</td>
                       <td className="px-3 py-2.5 text-[#9CA3AF]">
                         {[reg.department, reg.yearOfStudy].filter(Boolean).join(' • ') || '—'}
@@ -616,6 +678,26 @@ export const WebinarImportTab: React.FC<Props> = ({
                       </td>
                       <td className="px-3 py-2.5 text-right">
                         <div className="flex justify-end gap-2">
+                          {(() => {
+                            const waHref = buildWhatsAppDirectInviteUrl(
+                              reg.phone,
+                              reg.fullName,
+                              selectedEvent?.title || 'Webinar Session',
+                              whatsappUrl
+                            );
+                            return waHref ? (
+                              <a
+                                href={waHref}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="Send WhatsApp group invite to student"
+                                className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+                              >
+                                <MessageCircle className="h-3 w-3" />
+                                WhatsApp
+                              </a>
+                            ) : null;
+                          })()}
                           <button
                             type="button"
                             onClick={() => {

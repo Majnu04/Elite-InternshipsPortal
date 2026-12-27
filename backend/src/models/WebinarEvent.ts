@@ -21,6 +21,7 @@ export interface IWebinarEvent extends Document {
   timezone: string;
   meetingPlatform: WebinarPlatform;
   meetingLink: string;
+  whatsappGroupUrl?: string;
   additionalInstructions?: string;
   contactEmail: string;
   contactInfo?: string;
@@ -54,6 +55,7 @@ const webinarEventSchema = new Schema<IWebinarEvent>(
       default: 'Google Meet',
     },
     meetingLink: { type: String, trim: true, default: '' },
+    whatsappGroupUrl: { type: String, trim: true, default: '' },
     additionalInstructions: { type: String, trim: true, maxlength: 3000, default: '' },
     contactEmail: { type: String, required: true, trim: true, lowercase: true },
     contactInfo: { type: String, trim: true, maxlength: 400, default: '' },

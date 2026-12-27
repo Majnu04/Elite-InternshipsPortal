@@ -15,6 +15,7 @@ export interface IWebinarCampaign extends Document {
   emailSubject: string;
   emailTemplate: string;
   customCtaLabel?: string;
+  whatsappGroupUrl?: string;
   targetMode: 'all' | 'selected';
   selectedRegistrationIds: mongoose.Types.ObjectId[];
   excludedRegistrationIds: mongoose.Types.ObjectId[];
@@ -43,6 +44,7 @@ const webinarCampaignSchema = new Schema<IWebinarCampaign>(
     emailSubject: { type: String, required: true, trim: true, maxlength: 300 },
     emailTemplate: { type: String, required: true, maxlength: 40000 },
     customCtaLabel: { type: String, trim: true, maxlength: 60, default: 'JOIN WEBINAR' },
+    whatsappGroupUrl: { type: String, trim: true, default: '' },
     targetMode: { type: String, enum: ['all', 'selected'], default: 'all' },
     selectedRegistrationIds: [{ type: Schema.Types.ObjectId, ref: 'WebinarRegistration' }],
     excludedRegistrationIds: [{ type: Schema.Types.ObjectId, ref: 'WebinarRegistration' }],

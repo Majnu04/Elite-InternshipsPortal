@@ -6,6 +6,7 @@ import { Modal } from '../../../components/ui/Modal';
 import { Badge } from '../../../components/ui/Badge';
 import { AddManualStudentModal } from './AddManualStudentModal';
 import {
+  OFFICIAL_WHATSAPP_GROUP_URL,
   WebinarCampaignItem,
   WebinarEventItem,
   WebinarRegistrationItem,
@@ -38,6 +39,7 @@ const PLACEHOLDERS = [
   '{{eventTime}}',
   '{{meetingPlatform}}',
   '{{meetingLink}}',
+  '{{whatsappGroupUrl}}',
   '{{organizerName}}',
   '{{contactEmail}}',
 ];
@@ -56,6 +58,7 @@ export const WebinarCampaignBuilderTab: React.FC<Props> = ({
   const queryClient = useQueryClient();
   const [campaignName, setCampaignName] = useState('');
   const [ctaLabel, setCtaLabel] = useState('Join Webinar');
+  const [whatsappGroupUrl, setWhatsappGroupUrl] = useState('');
   const [previewStudentId, setPreviewStudentId] = useState('');
   const [previewData, setPreviewData] = useState<{ subject: string; html: string; recipientName: string } | null>(null);
   const [testEmail, setTestEmail] = useState('');
@@ -85,13 +88,16 @@ export const WebinarCampaignBuilderTab: React.FC<Props> = ({
     [registrations]
   );
 
+  const selectedEvent = events.find((ev) => ev._id === selectedEventId);
+
   useEffect(() => {
     setSelectedIds([]);
     setExcludedIds([]);
     setPreviewData(null);
     setStatusMsg(null);
     setErrMsg(null);
-  }, [selectedEventId]);
+    setWhatsappGroupUrl(selectedEvent?.whatsappGroupUrl || '');
+  }, [selectedEventId, selectedEvent?.whatsappGroupUrl]);
 
   const effectiveRecipientCount = useMemo(() => {
     if (targetMode === 'selected') {
@@ -111,6 +117,7 @@ export const WebinarCampaignBuilderTab: React.FC<Props> = ({
           subjectTemplate,
           bodyTemplate,
           ctaLabel,
+          whatsappGroupUrl: whatsappGroupUrl.trim(),
         }),
       }),
     onSuccess: (res) => {
@@ -134,6 +141,7 @@ export const WebinarCampaignBuilderTab: React.FC<Props> = ({
           subjectTemplate,
           bodyTemplate,
           ctaLabel,
+          whatsappGroupUrl: whatsappGroupUrl.trim(),
         }),
       }),
     onSuccess: (res) => {
@@ -175,6 +183,7 @@ export const WebinarCampaignBuilderTab: React.FC<Props> = ({
             emailSubject: subjectTemplate,
             emailTemplate: bodyTemplate,
             customCtaLabel: ctaLabel,
+            whatsappGroupUrl: whatsappGroupUrl.trim(),
             targetMode,
             selectedRegistrationIds: selectedIds,
             excludedRegistrationIds: excludedIds,
@@ -306,6 +315,28 @@ export const WebinarCampaignBuilderTab: React.FC<Props> = ({
                   className="eds-input"
                   value={ctaLabel}
                   onChange={(e) => setCtaLabel(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                  <label className="eds-label mb-0">
+                    WhatsApp Group Invite Link (Optional)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setWhatsappGroupUrl(OFFICIAL_WHATSAPP_GROUP_URL)}
+                    className="text-xs font-medium text-[#4ADE80] hover:underline"
+                  >
+                    Use Official WhatsApp Group
+                  </button>
+                </div>
+                <input
+                  type="url"
+                  className="eds-input"
+                  placeholder="https://chat.whatsapp.com/..."
+                  value={whatsappGroupUrl}
+                  onChange={(e) => setWhatsappGroupUrl(e.target.value)}
                 />
               </div>
 

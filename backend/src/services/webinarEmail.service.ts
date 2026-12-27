@@ -25,6 +25,7 @@ export interface WebinarTemplateVariables {
   eventTime: string;
   meetingPlatform: string;
   meetingLink: string;
+  whatsappGroupUrl?: string;
   organizerName: string;
   contactEmail: string;
   additionalInstructions: string;
@@ -118,6 +119,7 @@ export function interpolateWebinarPlaceholders(
     eventTime: vars.eventTime || '',
     meetingPlatform: vars.meetingPlatform || 'Google Meet',
     meetingLink: vars.meetingLink || '',
+    whatsappGroupUrl: vars.whatsappGroupUrl || '',
     organizerName: vars.organizerName || 'Elite Digital Solutions',
     contactEmail: vars.contactEmail || 'elitetechsolutions04@gmail.com',
     additionalInstructions: vars.additionalInstructions || '',
@@ -155,6 +157,9 @@ export function renderWebinarInvitationEmail(input: {
 
   const ctaLabel = escapeHtml((input.ctaLabel || 'Join Webinar').trim() || 'Join Webinar');
   const safeMeetLink = isValidHttpUrl(input.vars.meetingLink) ? input.vars.meetingLink.trim() : '';
+  const safeWhatsappUrl = isValidHttpUrl(input.vars.whatsappGroupUrl)
+    ? (input.vars.whatsappGroupUrl || '').trim()
+    : '';
   const safeBannerUrl = isValidHttpUrl(input.vars.bannerUrl) ? (input.vars.bannerUrl || '').trim() : '';
   const safeUnsubUrl = input.vars.unsubscribeUrl || `${getPublicEmailLinkBase()}/webinar-preferences`;
 
@@ -247,6 +252,24 @@ export function renderWebinarInvitationEmail(input: {
                       </div>`
                     : ''
                 }
+                ${
+                  safeWhatsappUrl
+                    ? `<div style="margin:18px 0 6px 0;padding:18px;border-radius:10px;background-color:#F0FDF4;border:1px solid #BBF7D0;text-align:center;">
+                        <p style="margin:0 0 8px 0;color:#166534;font-size:13px;font-weight:700;">
+                          Stay Connected — Official WhatsApp Community
+                        </p>
+                        <p style="margin:0 0 14px 0;color:#374151;font-size:12px;line-height:1.5;">
+                          Join our WhatsApp group for session updates, Q&amp;A announcements, and shared resources.
+                        </p>
+                        <a href="${escapeHtml(safeWhatsappUrl)}" style="display:inline-block;background-color:#16A34A;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:13px;padding:10px 22px;border-radius:8px;">
+                          Join WhatsApp Group
+                        </a>
+                        <p style="margin:10px 0 0 0;color:#475569;font-size:11px;word-break:break-all;">
+                          WhatsApp Group: <a href="${escapeHtml(safeWhatsappUrl)}" style="color:#15803D;">${escapeHtml(safeWhatsappUrl)}</a>
+                        </p>
+                      </div>`
+                    : ''
+                }
               </td>
             </tr>
             <tr>
@@ -277,6 +300,7 @@ export function renderWebinarInvitationEmail(input: {
     `Platform: ${input.vars.meetingPlatform}`,
     hasTwoSpeakers ? `Speakers: ${speaker1Display} & ${speaker2Display}` : `Speaker: ${speaker1Display}`,
     ...(safeMeetLink ? [`Meeting Link: ${safeMeetLink}`] : []),
+    ...(safeWhatsappUrl ? [`Join WhatsApp Group: ${safeWhatsappUrl}`] : []),
     '',
     `Contact: ${input.vars.contactEmail}`,
     `Unsubscribe: ${safeUnsubUrl}`,

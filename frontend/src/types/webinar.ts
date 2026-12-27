@@ -1,3 +1,22 @@
+export const OFFICIAL_WHATSAPP_GROUP_URL =
+  'https://chat.whatsapp.com/GKscdVA1hTIBNLNXASzcBN?s=cl&p=i&iam=2';
+
+export function buildWhatsAppDirectInviteUrl(
+  phone: string | undefined,
+  studentName: string,
+  eventTitle: string,
+  groupUrl: string = OFFICIAL_WHATSAPP_GROUP_URL
+): string | null {
+  const digits = (phone || '').replace(/\D+/g, '');
+  if (digits.length < 10) return null;
+  const e164Digits = digits.length === 10 ? `91${digits}` : digits;
+  const targetGroup = groupUrl.trim() || OFFICIAL_WHATSAPP_GROUP_URL;
+  const text = `Hi ${studentName || 'there'}, thank you for registering for "${
+    eventTitle || 'our upcoming webinar'
+  }" by Elite Digital Solutions! Please join our official WhatsApp group for updates and session resources: ${targetGroup}`;
+  return `https://wa.me/${e164Digits}?text=${encodeURIComponent(text)}`;
+}
+
 export type WebinarPlatform = 'Google Meet' | 'Zoom' | 'Microsoft Teams' | 'Other';
 export type WebinarStatus = 'Draft' | 'Published' | 'Completed' | 'Cancelled';
 
@@ -20,6 +39,7 @@ export interface WebinarEventItem {
   timezone: string;
   meetingPlatform: WebinarPlatform;
   meetingLink: string;
+  whatsappGroupUrl?: string;
   additionalInstructions?: string;
   contactEmail: string;
   contactInfo?: string;
@@ -70,6 +90,7 @@ export interface WebinarCampaignItem {
   emailSubject: string;
   emailTemplate: string;
   customCtaLabel?: string;
+  whatsappGroupUrl?: string;
   targetMode: 'all' | 'selected';
   totalRecipients: number;
   queuedCount: number;

@@ -2,7 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Save, Sparkles } from 'lucide-react';
 import { apiRequest } from '../../../services/api';
-import { WebinarEventItem, WebinarPlatform, WebinarStatus } from '../../../types/webinar';
+import {
+  OFFICIAL_WHATSAPP_GROUP_URL,
+  WebinarEventItem,
+  WebinarPlatform,
+  WebinarStatus,
+} from '../../../types/webinar';
 import { toDateInputValue } from '../../../constants/domains';
 
 interface Props {
@@ -40,6 +45,7 @@ const EMPTY_FORM = {
   timezone: 'Asia/Kolkata',
   meetingPlatform: 'Google Meet' as WebinarPlatform,
   meetingLink: '',
+  whatsappGroupUrl: '',
   additionalInstructions: 'Join 5 minutes before the session starts with stable internet access.',
   contactEmail: 'elitetechsolutions04@gmail.com',
   contactInfo: '+91 78938 04498',
@@ -77,6 +83,7 @@ export const WebinarCreateEditTab: React.FC<Props> = ({
         timezone: editingEvent.timezone || 'Asia/Kolkata',
         meetingPlatform: editingEvent.meetingPlatform || 'Google Meet',
         meetingLink: editingEvent.meetingLink || '',
+        whatsappGroupUrl: editingEvent.whatsappGroupUrl || '',
         additionalInstructions: editingEvent.additionalInstructions || '',
         contactEmail: editingEvent.contactEmail || 'elitetechsolutions04@gmail.com',
         contactInfo: editingEvent.contactInfo || '',
@@ -122,6 +129,7 @@ export const WebinarCreateEditTab: React.FC<Props> = ({
       language: 'English + Telugu',
       audience: 'Engineering Students',
       meetingPlatform: 'Google Meet',
+      whatsappGroupUrl: OFFICIAL_WHATSAPP_GROUP_URL,
       contactEmail: 'elitetechsolutions04@gmail.com',
     }));
   };
@@ -370,6 +378,28 @@ export const WebinarCreateEditTab: React.FC<Props> = ({
             placeholder="https://meet.google.com/xxx-yyyy-zzz"
             value={form.meetingLink}
             onChange={(e) => setForm({ ...form, meetingLink: e.target.value })}
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+            <label className="eds-label mb-0">
+              WhatsApp Group Invite Link (Optional — shown as Join button in invitation email)
+            </label>
+            <button
+              type="button"
+              onClick={() => setForm({ ...form, whatsappGroupUrl: OFFICIAL_WHATSAPP_GROUP_URL })}
+              className="text-xs font-medium text-[#4ADE80] hover:underline"
+            >
+              Use Official WhatsApp Group
+            </button>
+          </div>
+          <input
+            type="url"
+            className="eds-input"
+            placeholder="https://chat.whatsapp.com/..."
+            value={form.whatsappGroupUrl}
+            onChange={(e) => setForm({ ...form, whatsappGroupUrl: e.target.value })}
           />
         </div>
 

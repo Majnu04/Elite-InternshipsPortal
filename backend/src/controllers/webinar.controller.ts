@@ -31,12 +31,15 @@ import { importRegistrationsSchema } from '../validators/webinar.validator';
 
 function buildWebinarVars(
   event: IWebinarEvent,
-  recipient: { fullName: string; collegeName?: string; unsubscribeToken?: string }
+  recipient: { fullName: string; collegeName?: string; unsubscribeToken?: string },
+  whatsappGroupUrlOverride?: string
 ): WebinarTemplateVariables {
   const base = getPublicEmailLinkBase();
   const unsubUrl = recipient.unsubscribeToken
     ? `${base}/webinar-preferences/${recipient.unsubscribeToken}`
     : `${base}/webinar-preferences`;
+  const resolvedWhatsappUrl =
+    whatsappGroupUrlOverride !== undefined ? whatsappGroupUrlOverride : event.whatsappGroupUrl || '';
   return {
     studentName: recipient.fullName || 'Student',
     collegeName: recipient.collegeName || '',
@@ -51,6 +54,7 @@ function buildWebinarVars(
     eventTime: `${event.startTime} – ${event.endTime} (${event.timezone || 'Asia/Kolkata'})`,
     meetingPlatform: event.meetingPlatform || 'Google Meet',
     meetingLink: event.meetingLink || '',
+    whatsappGroupUrl: resolvedWhatsappUrl,
     organizerName: event.organizer || 'Elite Digital Solutions',
     contactEmail: event.contactEmail,
     additionalInstructions: event.additionalInstructions || '',
@@ -784,11 +788,12 @@ export const previewWebinarEmail = asyncHandler(async (req: Request, res: Respon
   const event = await WebinarEvent.findById(id);
   if (!event) throw new AppError(404, 'Webinar event not found', 'NOT_FOUND');
 
-  const { registrationId, subjectTemplate, bodyTemplate, ctaLabel } = req.body as {
+  const { registrationId, subjectTemplate, bodyTemplate, ctaLabel, whatsappGroupUrl } = req.body as {
     registrationId?: string;
     subjectTemplate: string;
     bodyTemplate: string;
     ctaLabel?: string;
+    whatsappGroupUrl?: string;
   };
 
   let recipient: { fullName: string; email: string; collegeName?: string; unsubscribeToken?: string };
@@ -810,7 +815,7 @@ export const previewWebinarEmail = asyncHandler(async (req: Request, res: Respon
     subjectTemplate,
     bodyTemplate,
     ctaLabel,
-    vars: buildWebinarVars(event, recipient),
+    vars: buildWebinarVars(event, recipient, whatsappGroupUrl),
   });
 
   res.json({
@@ -831,12 +836,13 @@ export const sendTestWebinarEmail = asyncHandler(async (req: Request, res: Respo
   const event = await WebinarEvent.findById(id);
   if (!event) throw new AppError(404, 'Webinar event not found', 'NOT_FOUND');
 
-  const { testEmail, registrationId, subjectTemplate, bodyTemplate, ctaLabel } = req.body as {
+  const { testEmail, registrationId, subjectTemplate, bodyTemplate, ctaLabel, whatsappGroupUrl } = req.body as {
     testEmail: string;
     registrationId?: string;
     subjectTemplate: string;
     bodyTemplate: string;
     ctaLabel?: string;
+    whatsappGroupUrl?: string;
   };
 
   let recipient: { fullName: string; collegeName?: string; unsubscribeToken?: string } = {
@@ -849,7 +855,7 @@ export const sendTestWebinarEmail = asyncHandler(async (req: Request, res: Respo
     if (reg) recipient = reg;
   }
 
-  const vars = buildWebinarVars(event, recipient);
+  const vars = buildWebinarVars(event, recipient, whatsappGroupUrl);
   const rendered = renderWebinarInvitationEmail({
     subjectTemplate,
     bodyTemplate,
@@ -913,6 +919,7 @@ export const createCampaign = asyncHandler(async (req: Request, res: Response) =
     emailSubject,
     emailTemplate,
     customCtaLabel = 'JOIN WEBINAR',
+    whatsappGroupUrl,
     targetMode = 'all',
     selectedRegistrationIds = [],
     excludedRegistrationIds = [],
@@ -921,6 +928,7 @@ export const createCampaign = asyncHandler(async (req: Request, res: Response) =
     emailSubject: string;
     emailTemplate: string;
     customCtaLabel?: string;
+    whatsappGroupUrl?: string;
     targetMode?: 'all' | 'selected';
     selectedRegistrationIds?: string[];
     excludedRegistrationIds?: string[];
@@ -955,12 +963,16 @@ export const createCampaign = asyncHandler(async (req: Request, res: Response) =
   const cleanSubject = sanitizeTemplateInput(emailSubject);
   const cleanTemplate = sanitizeTemplateInput(emailTemplate);
 
+  const resolvedWhatsappUrl =
+    whatsappGroupUrl !== undefined ? whatsappGroupUrl : event.whatsappGroupUrl || '';
+
   const campaign = await WebinarCampaign.create({
     eventId: id,
     campaignName: campaignName || `${event.title} – Campaign ${new Date().toLocaleDateString('en-IN')}`,
     emailSubject: cleanSubject,
     emailTemplate: cleanTemplate,
     customCtaLabel,
+    whatsappGroupUrl: resolvedWhatsappUrl,
     targetMode,
     selectedRegistrationIds: targetMode === 'selected' ? registrations.map((r) => r._id) : [],
     excludedRegistrationIds: excludedRegistrationIds.map((rid) =>
@@ -990,7 +1002,7 @@ export const createCampaign = asyncHandler(async (req: Request, res: Response) =
       subjectTemplate: cleanSubject,
       bodyTemplate: cleanTemplate,
       ctaLabel: customCtaLabel,
-      vars: buildWebinarVars(event, reg),
+      vars: buildWebinarVars(event, reg, resolvedWhatsappUrl),
     });
 
     if (isOptedOut) skippedCount += 1;

@@ -152,6 +152,7 @@ describe('Webinar & Event Invitation Manager Suite', () => {
         eventTime: '06:00 PM – 07:30 PM (Asia/Kolkata)',
         meetingPlatform: 'Google Meet',
         meetingLink: 'https://meet.google.com/abc-defg-hij',
+        whatsappGroupUrl: 'https://chat.whatsapp.com/GKscdVA1hTIBNLNXASzcBN?s=cl&p=i&iam=2',
         organizerName: 'Elite Digital Solutions',
         contactEmail: 'elitetechsolutions04@gmail.com',
         additionalInstructions: 'Join 5 minutes early.',
@@ -165,6 +166,9 @@ describe('Webinar & Event Invitation Manager Suite', () => {
     expect(rendered.html).toContain('Sneha &lt;Admin&gt;');
     expect(rendered.html).not.toContain('College / Institution');
     expect(rendered.html).toContain('Join Webinar');
+    expect(rendered.html).toContain('Join WhatsApp Group');
+    expect(rendered.html).toContain('https://chat.whatsapp.com/GKscdVA1hTIBNLNXASzcBN');
+    expect(rendered.text).toContain('Join WhatsApp Group: https://chat.whatsapp.com/GKscdVA1hTIBNLNXASzcBN');
     expect(rendered.html).toContain('Speakers');
     expect(rendered.html).toContain('Gouri Shanker (Technology Professional – nDMatrix)');
     expect(rendered.html).toContain('Ananya Rao (Principal Solutions Architect)');
@@ -200,10 +204,12 @@ describe('Webinar & Event Invitation Manager Suite', () => {
         timezone: 'Asia/Kolkata',
         meetingPlatform: 'Google Meet',
         meetingLink: 'https://meet.google.com/xyz-abcd-efg',
+        whatsappGroupUrl: 'https://chat.whatsapp.com/GKscdVA1hTIBNLNXASzcBN?s=cl&p=i&iam=2',
         contactEmail: 'elitetechsolutions04@gmail.com',
         status: 'Draft',
       });
     expect(createRes.status).toBe(201);
+    expect(createRes.body.data.whatsappGroupUrl).toContain('chat.whatsapp.com');
     webinarId = createRes.body.data._id;
 
     // Publish event

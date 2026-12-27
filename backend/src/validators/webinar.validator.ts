@@ -38,6 +38,7 @@ export const webinarEventSchema = z.object({
     .optional()
     .default('Google Meet'),
   meetingLink: httpUrlSchema.optional().default(''),
+  whatsappGroupUrl: httpUrlSchema.optional().default(''),
   additionalInstructions: z.string().trim().max(3000).optional().default(''),
   contactEmail: z.string().trim().email().max(200),
   contactInfo: z.string().trim().max(400).optional().default(''),
@@ -97,6 +98,7 @@ export const previewEmailSchema = z.object({
   subjectTemplate: z.string().trim().min(2).max(300),
   bodyTemplate: z.string().min(5).max(40000),
   ctaLabel: z.string().trim().max(60).optional().default('JOIN WEBINAR'),
+  whatsappGroupUrl: httpUrlSchema.optional(),
 });
 
 export const sendTestEmailSchema = previewEmailSchema.extend({
@@ -108,6 +110,7 @@ export const createCampaignSchema = z.object({
   emailSubject: z.string().trim().min(2).max(300),
   emailTemplate: z.string().min(5).max(40000),
   customCtaLabel: z.string().trim().max(60).optional().default('JOIN WEBINAR'),
+  whatsappGroupUrl: httpUrlSchema.optional(),
   targetMode: z.enum(['all', 'selected']).optional().default('all'),
   selectedRegistrationIds: z.array(z.string()).optional().default([]),
   excludedRegistrationIds: z.array(z.string()).optional().default([]),
