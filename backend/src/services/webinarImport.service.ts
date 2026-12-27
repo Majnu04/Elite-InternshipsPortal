@@ -70,7 +70,10 @@ function cleanCell(val: unknown): string {
   return String(val).replace(/\s+/g, ' ').trim();
 }
 
-export function suggestColumnMapping(headers: string[]): ColumnMapping {
+export function suggestColumnMapping(
+  headers: string[],
+  sampleRows: Record<string, string>[] = []
+): ColumnMapping {
   const mapping: ColumnMapping = {};
   const used = new Set<string>();
 
@@ -86,10 +89,21 @@ export function suggestColumnMapping(headers: string[]): ColumnMapping {
   };
 
   mapping.email = matchHeader([
-    /^email(\s*address|\s*id)?$/i,
+    /^(e-?mail|mail)(\s*(address|id))?$/i,
     /e-mail/i,
-    /\bemail\b/i,
+    /\b(email|mail\s*id|gmail)\b/i,
   ]);
+  if (!mapping.email && sampleRows.length > 0) {
+    const sampleSlice = sampleRows.slice(0, 15);
+    const detectedEmailHeader = headers.find((h) => {
+      const nonEmpty = sampleSlice.map((r) => cleanCell(r[h])).filter(Boolean);
+      return nonEmpty.length > 0 && nonEmpty.filter((v) => EMAIL_REGEX.test(v)).length >= Math.ceil(nonEmpty.length / 2);
+    });
+    if (detectedEmailHeader) {
+      used.add(detectedEmailHeader);
+      mapping.email = detectedEmailHeader;
+    }
+  }
   mapping.fullName = matchHeader([
     /^(full\s*name|student\s*name|candidate\s*name|participant\s*name|name)$/i,
     /\bname\b/i,
@@ -180,7 +194,7 @@ export function parseSpreadsheetBuffer(buffer: Buffer, fileName: string): Parsed
     headers,
     rows,
     totalRawRows: rows.length,
-    suggestedMapping: suggestColumnMapping(headers),
+    suggestedMapping: suggestColumnMapping(headers, rows),
   };
 }
 

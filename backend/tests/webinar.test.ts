@@ -111,6 +111,24 @@ describe('Webinar & Event Invitation Manager Suite', () => {
     // Formula neutralization guards spreadsheet CSV exports
     expect(neutralizeCsvFormula('=SUM(A1:A5)')).toBe("'=SUM(A1:A5)");
     expect(neutralizeCsvFormula('+1+1')).toBe("'+1+1");
+
+    // Verify Google Forms variants like "Mail ID", "University/College", "Whatsapp Number"
+    const altWb = XLSX.utils.book_new();
+    const altWs = XLSX.utils.aoa_to_sheet([
+      ['Timestamp', 'Name', 'Mail ID', 'University/College', 'Whatsapp Number', 'Passout Year', 'Branch/Stream'],
+      ['2026/12/27', 'dev', 'ndmatrixaidev@gmail.com', 'JNTUH', '9898989899', '2024', 'metallury'],
+    ]);
+    XLSX.utils.book_append_sheet(altWb, altWs, 'Responses');
+    const altParsed = parseSpreadsheetBuffer(
+      XLSX.write(altWb, { type: 'buffer', bookType: 'xlsx' }) as Buffer,
+      'alt-headers.xlsx'
+    );
+    expect(altParsed.suggestedMapping.fullName).toBe('Name');
+    expect(altParsed.suggestedMapping.email).toBe('Mail ID');
+    expect(altParsed.suggestedMapping.collegeName).toBe('University/College');
+    expect(altParsed.suggestedMapping.phone).toBe('Whatsapp Number');
+    expect(altParsed.suggestedMapping.yearOfStudy).toBe('Passout Year');
+    expect(altParsed.suggestedMapping.department).toBe('Branch/Stream');
   });
 
   it('2. Sanitizes HTML injection and substitutes dynamic student variables in email templates', () => {
