@@ -222,17 +222,9 @@ export function renderWebinarInvitationEmail(input: {
                     <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#111827;font-size:13px;">${escapeHtml(input.vars.meetingPlatform)}</td>
                   </tr>
                   <tr>
-                    <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#4B5563;font-size:13px;font-weight:600;">${hasTwoSpeakers ? 'Speakers' : 'Speaker'}</td>
-                    <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#111827;font-size:13px;">${escapeHtml(speaker1Display)}${hasTwoSpeakers ? `<br />${escapeHtml(speaker2Display)}` : ''}</td>
+                    <td style="padding:9px 14px;color:#4B5563;font-size:13px;font-weight:600;">${hasTwoSpeakers ? 'Speakers' : 'Speaker'}</td>
+                    <td style="padding:9px 14px;color:#111827;font-size:13px;">${escapeHtml(speaker1Display)}${hasTwoSpeakers ? `<br />${escapeHtml(speaker2Display)}` : ''}</td>
                   </tr>
-                  ${
-                    input.vars.collegeName
-                      ? `<tr>
-                          <td style="padding:9px 14px;color:#4B5563;font-size:13px;font-weight:600;">College / Institution</td>
-                          <td style="padding:9px 14px;color:#111827;font-size:13px;">${escapeHtml(input.vars.collegeName)}</td>
-                        </tr>`
-                      : ''
-                  }
                 </table>
                 ${
                   safeMeetLink

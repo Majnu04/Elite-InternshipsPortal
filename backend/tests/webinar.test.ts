@@ -160,7 +160,7 @@ describe('Webinar & Event Invitation Manager Suite', () => {
       'Invitation: Beyond the Degree – From Campus to Corporate – Elite Digital Solutions'
     );
     expect(rendered.html).toContain('Sneha &lt;Admin&gt;');
-    expect(rendered.html).toContain('JNTU Hyderabad');
+    expect(rendered.html).not.toContain('College / Institution');
     expect(rendered.html).toContain('Join Webinar');
     expect(rendered.html).toContain('Speakers');
     expect(rendered.html).toContain('Gouri Shanker (Technology Professional – nDMatrix)');
