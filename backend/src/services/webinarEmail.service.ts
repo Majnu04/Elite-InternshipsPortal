@@ -371,3 +371,16 @@ export async function dispatchWebinarEmail(
     };
   }
 }
+
+export function isDailyQuotaSmtpError(err?: string): boolean {
+  return /550[- ]5\.4\.5|daily.*sending.*limit|daily user sending limit exceeded|sending quota exceeded|454[- ]4\.7\.0/i.test(
+    err || ''
+  );
+}
+
+export function isNonRetryableSmtpError(err?: string): boolean {
+  if (isDailyQuotaSmtpError(err)) return true;
+  return /535[- ]5\.7|invalid login|username and password not accepted|550[- ]5\.1\.1|user unknown|553[- ]5\.1|554[- ]5\.7/i.test(
+    err || ''
+  );
+}

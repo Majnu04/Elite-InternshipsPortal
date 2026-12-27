@@ -21,6 +21,8 @@ import {
   dispatchWebinarEmail,
   formatEventDate,
   getPublicEmailLinkBase,
+  isDailyQuotaSmtpError,
+  isNonRetryableSmtpError,
   renderWebinarInvitationEmail,
   sanitizeTemplateInput,
 } from '../services/webinarEmail.service';
@@ -57,7 +59,10 @@ function buildWebinarVars(
   };
 }
 
-async function syncCampaignCounters(campaignId: mongoose.Types.ObjectId) {
+async function syncCampaignCounters(
+  campaignId: mongoose.Types.ObjectId,
+  options?: { pauseCampaign?: boolean }
+) {
   const agg = await WebinarEmailLog.aggregate<{ _id: string; count: number }>([
     { $match: { campaignId } },
     { $group: { _id: '$status', count: { $sum: 1 } } },
@@ -83,6 +88,8 @@ async function syncCampaignCounters(campaignId: mongoose.Types.ObjectId) {
   if (pendingCount === 0 && totalRecipients > 0) {
     update.campaignStatus = failedCount > 0 ? 'Completed with Failures' : 'Completed';
     update.completedAt = new Date();
+  } else if (options?.pauseCampaign) {
+    update.campaignStatus = 'Paused';
   }
 
   return WebinarCampaign.findByIdAndUpdate(campaignId, { $set: update }, { new: true });
@@ -96,6 +103,7 @@ async function executeCampaignBatch(
   sentInBatch: number;
   failedInBatch: number;
   remainingQueued: number;
+  quotaExceeded: boolean;
 }> {
   const campaign = await WebinarCampaign.findById(campaignId);
   if (!campaign) throw new AppError(404, 'Campaign not found', 'NOT_FOUND');
@@ -120,6 +128,7 @@ async function executeCampaignBatch(
       sentInBatch: 0,
       failedInBatch: 0,
       remainingQueued: synced?.queuedCount || 0,
+      quotaExceeded: false,
     };
   }
 
@@ -134,10 +143,13 @@ async function executeCampaignBatch(
   const transporter = createPooledSmtpTransport();
   let sentInBatch = 0;
   let failedInBatch = 0;
+  let processed = 0;
+  let quotaExceeded = false;
   const base = getPublicEmailLinkBase();
 
   try {
-    for (const log of logs) {
+    for (let idx = 0; idx < logs.length; idx++) {
+      const log = logs[idx];
       const reg = regMap.get(String(log.registrationId));
       const unsubscribeUrl = reg?.unsubscribeToken
         ? `${base}/webinar-preferences/${reg.unsubscribeToken}`
@@ -162,8 +174,8 @@ async function executeCampaignBatch(
         replyTo: eventDoc?.contactEmail,
       });
 
-      // Single controlled transient retry if SMTP is configured and first attempt had a temporary socket failure
-      if (!result.sent && result.smtpConfigured) {
+      // Single controlled transient retry only when SMTP returned a temporary/network error (never retry daily quota or auth blocks)
+      if (!result.sent && result.smtpConfigured && !isNonRetryableSmtpError(result.error)) {
         await new Promise((r) => setTimeout(r, 250));
         log.attemptCount += 1;
         result = await dispatchWebinarEmail(transporter, {
@@ -176,6 +188,8 @@ async function executeCampaignBatch(
         });
       }
 
+      processed += 1;
+
       if (result.sent) {
         log.status = 'Sent';
         log.deliveryStatus = 'Accepted';
@@ -187,6 +201,7 @@ async function executeCampaignBatch(
           { _id: log.registrationId },
           { $set: { invitationStatus: 'Sent' } }
         );
+        await log.save();
       } else {
         log.status = 'Failed';
         log.deliveryStatus = 'Pending';
@@ -196,8 +211,20 @@ async function executeCampaignBatch(
           { _id: log.registrationId },
           { $set: { invitationStatus: 'Failed' } }
         );
+        await log.save();
+
+        if (isDailyQuotaSmtpError(result.error)) {
+          quotaExceeded = true;
+          const remainingLogs = logs.slice(idx + 1).map((item) => item._id);
+          if (remainingLogs.length > 0) {
+            await WebinarEmailLog.updateMany(
+              { _id: { $in: remainingLogs }, status: 'Sending' },
+              { $set: { status: 'Queued' }, $inc: { attemptCount: -1 } }
+            );
+          }
+          break;
+        }
       }
-      await log.save();
     }
   } finally {
     if (transporter && typeof transporter.close === 'function') {
@@ -205,12 +232,13 @@ async function executeCampaignBatch(
     }
   }
 
-  const synced = await syncCampaignCounters(campaignId);
+  const synced = await syncCampaignCounters(campaignId, { pauseCampaign: quotaExceeded });
   return {
-    processed: logs.length,
+    processed,
     sentInBatch,
     failedInBatch,
     remainingQueued: synced?.queuedCount || 0,
+    quotaExceeded,
   };
 }
 
@@ -1037,8 +1065,13 @@ export const processCampaignBatch = asyncHandler(async (req: Request, res: Respo
   const id = ensureValidObjectId(req.params.id, 'webinarId');
   const campaignId = ensureValidObjectId(req.params.campaignId, 'campaignId');
 
-  const campaign = await WebinarCampaign.findOne({ _id: campaignId, eventId: id }).lean();
+  const campaign = await WebinarCampaign.findOne({ _id: campaignId, eventId: id });
   if (!campaign) throw new AppError(404, 'Campaign not found', 'NOT_FOUND');
+
+  if (campaign.campaignStatus === 'Paused' || campaign.campaignStatus === 'Queued') {
+    campaign.campaignStatus = 'Sending';
+    await campaign.save();
+  }
 
   const batchSize = Math.min(25, Math.max(1, Number(req.body?.batchSize) || 10));
   const batchStats = await executeCampaignBatch(campaignId, batchSize);

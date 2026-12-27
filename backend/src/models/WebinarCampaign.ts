@@ -4,6 +4,7 @@ export type CampaignStatus =
   | 'Draft'
   | 'Queued'
   | 'Sending'
+  | 'Paused'
   | 'Completed'
   | 'Completed with Failures'
   | 'Cancelled';
@@ -52,7 +53,7 @@ const webinarCampaignSchema = new Schema<IWebinarCampaign>(
     skippedCount: { type: Number, default: 0 },
     campaignStatus: {
       type: String,
-      enum: ['Draft', 'Queued', 'Sending', 'Completed', 'Completed with Failures', 'Cancelled'],
+      enum: ['Draft', 'Queued', 'Sending', 'Paused', 'Completed', 'Completed with Failures', 'Cancelled'],
       default: 'Draft',
       index: true,
     },

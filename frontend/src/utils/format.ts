@@ -77,6 +77,7 @@ export function getStatusVariant(
     case 'Late':
     case 'In Progress':
     case 'Draft':
+    case 'Paused':
     case 'Completed with Failures':
     case 'Skipped':
       return 'warning';

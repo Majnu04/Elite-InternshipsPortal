@@ -80,6 +80,7 @@ export interface WebinarCampaignItem {
     | 'Draft'
     | 'Queued'
     | 'Sending'
+    | 'Paused'
     | 'Completed'
     | 'Completed with Failures'
     | 'Cancelled';

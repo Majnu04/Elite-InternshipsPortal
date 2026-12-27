@@ -15,8 +15,11 @@ import {
 import {
   DEFAULT_WEBINAR_BODY_TEMPLATE,
   DEFAULT_WEBINAR_SUBJECT,
+  isDailyQuotaSmtpError,
+  isNonRetryableSmtpError,
   renderWebinarInvitationEmail,
 } from '../src/services/webinarEmail.service';
+import { WebinarEmailLog } from '../src/models/WebinarEmailLog';
 
 const WEBINAR_TEST_MONGO_URI =
   process.env.TEST_WEBINAR_MONGODB_URI ||
@@ -396,5 +399,33 @@ describe('Webinar & Event Invitation Manager Suite', () => {
     expect(secondCamp.status).toBe(201);
     expect(secondCamp.body.data.skippedCount).toBe(1);
     expect(secondCamp.body.data.queuedCount).toBe(2);
+  });
+
+  it('5. Classifies Gmail 550-5.4.5 quota errors as non-retryable and preserves Sent logs during retry-failed', async () => {
+    const gmailQuotaMsg =
+      'Data command failed: 550-5.4.5 Daily user sending limit exceeded. For more information on Gmail 550-5.4.5 sending limits go to 550 5.4.5 https://support.google.com/a/answer/166852';
+    expect(isDailyQuotaSmtpError(gmailQuotaMsg)).toBe(true);
+    expect(isNonRetryableSmtpError(gmailQuotaMsg)).toBe(true);
+    expect(isNonRetryableSmtpError('535-5.7.8 Username and Password not accepted')).toBe(true);
+    expect(isDailyQuotaSmtpError('ECONNRESET socket hang up')).toBe(false);
+    expect(isNonRetryableSmtpError('ECONNRESET socket hang up')).toBe(false);
+
+    // Mark 1 log in the original campaign as Sent (Accepted) and verify retry-failed only touches Failed logs
+    const campaignLogs = await WebinarEmailLog.find({ campaignId }).sort({ createdAt: 1 });
+    expect(campaignLogs.length).toBe(3);
+    campaignLogs[0].status = 'Sent';
+    campaignLogs[0].deliveryStatus = 'Accepted';
+    campaignLogs[0].providerMessageId = '<sent-preserve@elitecareerhub.in>';
+    await campaignLogs[0].save();
+
+    const retryOnlyFailedRes = await request(app)
+      .post(`/api/admin/webinars/${webinarId}/campaigns/${campaignId}/retry-failed`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(retryOnlyFailedRes.status).toBe(200);
+    expect(retryOnlyFailedRes.body.data.requeuedCount).toBe(2);
+
+    const preserved = await WebinarEmailLog.findById(campaignLogs[0]._id).lean();
+    expect(preserved?.status).toBe('Sent');
+    expect(preserved?.providerMessageId).toBe('<sent-preserve@elitecareerhub.in>');
   });
 });

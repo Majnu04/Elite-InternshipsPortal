@@ -75,7 +75,10 @@ export const WebinarHistoryTab: React.FC<Props> = ({
   const processBatchMutation = useMutation({
     mutationFn: ({ eventId, campaignId }: { eventId: string; campaignId: string }) =>
       apiRequest<{
-        data: { campaign: WebinarCampaignItem; batch: { remainingQueued: number } };
+        data: {
+          campaign: WebinarCampaignItem;
+          batch: { remainingQueued: number; quotaExceeded?: boolean };
+        };
       }>(`/admin/webinars/${eventId}/campaigns/${campaignId}/process-batch`, {
         method: 'POST',
         body: JSON.stringify({ batchSize: 10 }),
@@ -84,24 +87,41 @@ export const WebinarHistoryTab: React.FC<Props> = ({
       queryClient.invalidateQueries({ queryKey: ['admin-webinar-campaigns'] });
       queryClient.invalidateQueries({ queryKey: ['admin-webinar-campaign-logs'] });
       queryClient.invalidateQueries({ queryKey: ['admin-webinars-overview'] });
-      setBatchMessage(
-        res.data.batch.remainingQueued > 0
-          ? `Processed batch cleanly. ${res.data.batch.remainingQueued} recipient(s) remaining in queue.`
-          : 'All queued recipients have finished processing.'
-      );
+      if (res.data.batch.quotaExceeded) {
+        setBatchMessage(
+          'Paused automatically: SMTP daily sending limit reached (550 5.4.5). Already-sent students are safe and remaining emails stay queued.'
+        );
+      } else {
+        setBatchMessage(
+          res.data.batch.remainingQueued > 0
+            ? `Processed batch cleanly. ${res.data.batch.remainingQueued} recipient(s) remaining in queue.`
+            : 'All queued recipients have finished processing.'
+        );
+      }
     },
   });
 
   const retryFailedMutation = useMutation({
     mutationFn: ({ eventId, campaignId }: { eventId: string; campaignId: string }) =>
-      apiRequest(`/admin/webinars/${eventId}/campaigns/${campaignId}/retry-failed`, {
+      apiRequest<{
+        data: {
+          campaign: WebinarCampaignItem;
+          batch: { quotaExceeded?: boolean; sentInBatch: number; failedInBatch: number };
+        };
+      }>(`/admin/webinars/${eventId}/campaigns/${campaignId}/retry-failed`, {
         method: 'POST',
       }),
-    onSuccess: () => {
+    onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['admin-webinar-campaigns'] });
       queryClient.invalidateQueries({ queryKey: ['admin-webinar-campaign-logs'] });
       queryClient.invalidateQueries({ queryKey: ['admin-webinars-overview'] });
-      setBatchMessage('Failed emails requeued and processed.');
+      if (res.data?.batch?.quotaExceeded) {
+        setBatchMessage(
+          'Retry paused: Gmail / SMTP daily sending limit is still active (550 5.4.5). Wait for the 24-hour reset or switch SMTP settings.'
+        );
+      } else {
+        setBatchMessage('Failed emails requeued and processed.');
+      }
     },
   });
 
@@ -141,6 +161,13 @@ export const WebinarHistoryTab: React.FC<Props> = ({
       processingRef.current = false;
     };
   }, [activeCampaign?._id, activeCampaign?.campaignStatus, activeCampaign?.queuedCount, activeEventId]);
+
+  const logItems = logsData?.data?.items || [];
+  const hasDailyLimitFailure = logItems.some((l) =>
+    /550[- ]5\.4\.5|daily.*sending.*limit|daily user sending limit exceeded|sending quota exceeded/i.test(
+      l.lastError || ''
+    )
+  );
 
   if (campLoading) return <LoadingState label="Loading campaign history..." />;
 
@@ -190,7 +217,9 @@ export const WebinarHistoryTab: React.FC<Props> = ({
                   className="btn-primary px-3 py-2 text-xs"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  Process Next Batch ({activeCampaign.queuedCount} queued)
+                  {activeCampaign.campaignStatus === 'Paused'
+                    ? `Resume Queued (${activeCampaign.queuedCount})`
+                    : `Process Next Batch (${activeCampaign.queuedCount} queued)`}
                 </button>
               )}
               {activeCampaign.failedCount > 0 && (
@@ -229,6 +258,22 @@ export const WebinarHistoryTab: React.FC<Props> = ({
         {batchMessage && (
           <div className="mt-3 rounded-xl border border-[#2563EB]/35 bg-[#2563EB]/10 px-4 py-2.5 text-xs text-[#8BB5FF]">
             {batchMessage}
+          </div>
+        )}
+
+        {(hasDailyLimitFailure || activeCampaign?.campaignStatus === 'Paused') && (
+          <div className="mt-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+            <p className="font-semibold text-amber-100">
+              SMTP Daily Sending Limit Reached (550-5.4.5)
+            </p>
+            <p className="mt-1 leading-relaxed">
+              Your mail provider rejected further messages for the current rolling 24-hour quota window. The{' '}
+              <strong>{activeCampaign?.sentCount || 0}</strong> recipient(s) already marked{' '}
+              <strong>Sent (Accepted)</strong> will <strong>not</strong> be emailed again when you click{' '}
+              <strong>Retry Failed Emails</strong>. Wait for Gmail&apos;s rolling 24-hour reset or switch Vercel{' '}
+              <code className="rounded bg-black/30 px-1 py-0.5">SMTP_*</code> variables to your custom domain mailbox
+              (e.g. Titan Mail on <code className="rounded bg-black/30 px-1 py-0.5">elitecareerhub.in</code>) before retrying.
+            </p>
           </div>
         )}
       </div>
@@ -321,7 +366,7 @@ export const WebinarHistoryTab: React.FC<Props> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#1E293B]">
-                    {(logsData?.data?.items || []).map((log) => (
+                    {logItems.map((log) => (
                       <tr key={log._id}>
                         <td className="px-3 py-2.5 font-semibold text-white">{log.recipientName}</td>
                         <td className="px-3 py-2.5 text-[#8BB5FF]">{log.recipientEmail}</td>
