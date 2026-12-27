@@ -1,6 +1,15 @@
+import crypto from 'crypto';
 import nodemailer, { Transporter } from 'nodemailer';
-import { env } from '../config/env';
+import { DEFAULT_PORTAL_URL, env } from '../config/env';
 import { getPortalBaseUrl, isEmailConfigured } from './email.service';
+
+export function getPublicEmailLinkBase(): string {
+  const raw = getPortalBaseUrl();
+  if (!raw || /localhost|127\.0\.0\.1/i.test(raw)) {
+    return DEFAULT_PORTAL_URL;
+  }
+  return raw;
+}
 
 export interface WebinarTemplateVariables {
   studentName: string;
@@ -112,7 +121,7 @@ export function interpolateWebinarPlaceholders(
     organizerName: vars.organizerName || 'Elite Digital Solutions',
     contactEmail: vars.contactEmail || 'elitetechsolutions04@gmail.com',
     additionalInstructions: vars.additionalInstructions || '',
-    unsubscribeUrl: vars.unsubscribeUrl || `${getPortalBaseUrl()}/webinar-preferences`,
+    unsubscribeUrl: vars.unsubscribeUrl || `${getPublicEmailLinkBase()}/webinar-preferences`,
   };
 
   return template.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_match, key: string) => {
@@ -147,7 +156,7 @@ export function renderWebinarInvitationEmail(input: {
   const ctaLabel = escapeHtml((input.ctaLabel || 'Join Webinar').trim() || 'Join Webinar');
   const safeMeetLink = isValidHttpUrl(input.vars.meetingLink) ? input.vars.meetingLink.trim() : '';
   const safeBannerUrl = isValidHttpUrl(input.vars.bannerUrl) ? (input.vars.bannerUrl || '').trim() : '';
-  const safeUnsubUrl = input.vars.unsubscribeUrl || `${getPortalBaseUrl()}/webinar-preferences`;
+  const safeUnsubUrl = input.vars.unsubscribeUrl || `${getPublicEmailLinkBase()}/webinar-preferences`;
 
   const speaker1Display = input.vars.speakerDesignation
     ? `${input.vars.speakerName} (${input.vars.speakerDesignation})`
@@ -228,11 +237,8 @@ export function renderWebinarInvitationEmail(input: {
                 </table>
                 ${
                   safeMeetLink
-                    ? `<div style="margin:22px 0;padding:18px;border-radius:10px;background-color:#EFF6FF;border:1px solid #BFDBFE;text-align:center;">
-                        <p style="margin:0 0 12px 0;color:#1E3A8A;font-size:12px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;">
-                          Your Meeting Access
-                        </p>
-                        <a href="${escapeHtml(safeMeetLink)}" style="display:inline-block;background-color:#2563EB;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:13px 28px;border-radius:8px;">
+                    ? `<div style="margin:22px 0;padding:18px;border-radius:10px;background-color:#F8FAFC;border:1px solid #E2E8F0;text-align:center;">
+                        <a href="${escapeHtml(safeMeetLink)}" style="display:inline-block;background-color:#2563EB;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:14px;padding:12px 26px;border-radius:8px;">
                           ${ctaLabel}
                         </a>
                         <p style="margin:12px 0 0 0;color:#475569;font-size:12px;word-break:break-all;">
@@ -281,15 +287,16 @@ export function renderWebinarInvitationEmail(input: {
 
 export function createPooledSmtpTransport(): Transporter | null {
   if (!isEmailConfigured()) return null;
+  const isFreeWebmailHost = /gmail\.com|yahoo\.com|outlook\.com|hotmail\.com/i.test(env.smtpHost);
   return nodemailer.createTransport({
     host: env.smtpHost.trim(),
     port: env.smtpPort || 465,
     secure: (env.smtpPort || 465) === 465,
     pool: true,
-    maxConnections: 3,
+    maxConnections: isFreeWebmailHost ? 1 : 3,
     maxMessages: 50,
-    rateDelta: 1000,
-    rateLimit: 5,
+    rateDelta: isFreeWebmailHost ? 1200 : 1000,
+    rateLimit: isFreeWebmailHost ? 1 : 5,
     connectionTimeout: 10000,
     greetingTimeout: 10000,
     socketTimeout: 15000,
@@ -324,21 +331,32 @@ export async function dispatchWebinarEmail(
     };
   }
 
+  const smtpUserEmail = env.smtpUser.trim();
   const fromName = env.smtpFromName?.trim() || 'Elite Digital Solutions';
-  const fromHeader = env.smtpFrom.trim() || `${fromName} <${env.smtpUser.trim()}>`;
+  const fromHeader = env.smtpFrom.trim() || `${fromName} <${smtpUserEmail}>`;
+  const senderDomain = (smtpUserEmail.split('@')[1] || 'elitecareerhub.in').toLowerCase();
+  const isFreeWebmailSender = /^(gmail\.com|googlemail\.com|yahoo\.com|outlook\.com|hotmail\.com|live\.com)$/i.test(
+    senderDomain
+  );
+  const replyToAddress = (params.replyTo || '').trim();
+  const headers: Record<string, string> = {};
+  if (!isFreeWebmailSender) {
+    headers['List-Unsubscribe'] = `<${params.unsubscribeUrl}>`;
+    headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
+  }
 
   try {
     const info = await transporter.sendMail({
       from: fromHeader,
-      replyTo: params.replyTo || env.smtpUser.trim(),
+      ...(replyToAddress && replyToAddress.toLowerCase() !== smtpUserEmail.toLowerCase()
+        ? { replyTo: replyToAddress }
+        : {}),
       to: params.to,
       subject: params.subject,
       text: params.text,
       html: params.html,
-      headers: {
-        'List-Unsubscribe': `<${params.unsubscribeUrl}>`,
-        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-      },
+      messageId: `<${crypto.randomUUID()}@${senderDomain}>`,
+      ...(Object.keys(headers).length > 0 ? { headers } : {}),
     });
     return {
       sent: true,

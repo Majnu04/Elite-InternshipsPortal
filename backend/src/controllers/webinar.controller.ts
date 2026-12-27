@@ -7,7 +7,6 @@ import { WebinarCampaign } from '../models/WebinarCampaign';
 import { WebinarEmailLog } from '../models/WebinarEmailLog';
 import { WebinarOptOut, WebinarTemplate } from '../models/WebinarTemplate';
 import { recordAuditLog } from '../services/audit.service';
-import { getPortalBaseUrl } from '../services/email.service';
 import {
   CandidateRegistrationInput,
   neutralizeCsvFormula,
@@ -21,6 +20,7 @@ import {
   createPooledSmtpTransport,
   dispatchWebinarEmail,
   formatEventDate,
+  getPublicEmailLinkBase,
   renderWebinarInvitationEmail,
   sanitizeTemplateInput,
 } from '../services/webinarEmail.service';
@@ -31,7 +31,7 @@ function buildWebinarVars(
   event: IWebinarEvent,
   recipient: { fullName: string; collegeName?: string; unsubscribeToken?: string }
 ): WebinarTemplateVariables {
-  const base = getPortalBaseUrl();
+  const base = getPublicEmailLinkBase();
   const unsubUrl = recipient.unsubscribeToken
     ? `${base}/webinar-preferences/${recipient.unsubscribeToken}`
     : `${base}/webinar-preferences`;
@@ -134,7 +134,7 @@ async function executeCampaignBatch(
   const transporter = createPooledSmtpTransport();
   let sentInBatch = 0;
   let failedInBatch = 0;
-  const base = getPortalBaseUrl();
+  const base = getPublicEmailLinkBase();
 
   try {
     for (const log of logs) {
@@ -834,10 +834,11 @@ export const sendTestWebinarEmail = asyncHandler(async (req: Request, res: Respo
   try {
     dispatchResult = await dispatchWebinarEmail(transporter, {
       to: testEmail,
-      subject: `[TEST] ${rendered.subject}`,
+      subject: `Preview: ${rendered.subject}`,
       html: rendered.html,
       text: rendered.text,
       unsubscribeUrl: vars.unsubscribeUrl,
+      replyTo: event.contactEmail,
     });
   } finally {
     if (transporter && typeof transporter.close === 'function') transporter.close();
