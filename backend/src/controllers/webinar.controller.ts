@@ -121,7 +121,10 @@ async function executeCampaignBatch(
     };
   }
 
-  const logs = await WebinarEmailLog.find({ _id: { $in: claimedIds } });
+  const [logs, eventDoc] = await Promise.all([
+    WebinarEmailLog.find({ _id: { $in: claimedIds } }),
+    WebinarEvent.findById(campaign.eventId).select('contactEmail').lean(),
+  ]);
   const regIds = logs.map((l) => l.registrationId);
   const regs = await WebinarRegistration.find({ _id: { $in: regIds } }).lean();
   const regMap = new Map(regs.map((r) => [String(r._id), r]));
@@ -137,13 +140,24 @@ async function executeCampaignBatch(
       const unsubscribeUrl = reg?.unsubscribeToken
         ? `${base}/webinar-preferences/${reg.unsubscribeToken}`
         : `${base}/webinar-preferences`;
+      const plainFallback =
+        (log.renderedText && log.renderedText.trim()) ||
+        log.renderedHtml
+          .replace(/<style[\s\S]*?<\/style>/gi, '')
+          .replace(/<br\s*\/?>/gi, '\n')
+          .replace(/<\/(p|tr|div|h[1-6])>/gi, '\n')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/[ \t]+/g, ' ')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
 
       let result = await dispatchWebinarEmail(transporter, {
         to: log.recipientEmail,
         subject: log.subject,
         html: log.renderedHtml,
-        text: `${log.subject}\n\nOpen HTML version or contact the organizer for event details.\nUnsubscribe: ${unsubscribeUrl}`,
+        text: plainFallback,
         unsubscribeUrl,
+        replyTo: eventDoc?.contactEmail,
       });
 
       // Single controlled transient retry if SMTP is configured and first attempt had a temporary socket failure
@@ -154,8 +168,9 @@ async function executeCampaignBatch(
           to: log.recipientEmail,
           subject: log.subject,
           html: log.renderedHtml,
-          text: `${log.subject}\n\nUnsubscribe: ${unsubscribeUrl}`,
+          text: plainFallback,
           unsubscribeUrl,
+          replyTo: eventDoc?.contactEmail,
         });
       }
 
@@ -959,6 +974,7 @@ export const createCampaign = asyncHandler(async (req: Request, res: Response) =
       collegeName: reg.collegeName || '',
       subject: rendered.subject,
       renderedHtml: rendered.html,
+      renderedText: rendered.text,
       status: isOptedOut ? 'Skipped' : 'Pending',
       deliveryStatus: 'Pending',
       attemptCount: 0,

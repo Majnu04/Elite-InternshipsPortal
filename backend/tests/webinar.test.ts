@@ -115,7 +115,7 @@ describe('Webinar & Event Invitation Manager Suite', () => {
 
   it('2. Sanitizes HTML injection and substitutes dynamic student variables in email templates', () => {
     const rendered = renderWebinarInvitationEmail({
-      subjectTemplate: "You're Invited! {{eventTitle}} | {{organizerName}}",
+      subjectTemplate: DEFAULT_WEBINAR_SUBJECT,
       bodyTemplate: `${DEFAULT_WEBINAR_BODY_TEMPLATE}<script>alert("xss")</script><img src=x onerror="evil()">`,
       vars: {
         studentName: 'Sneha <Admin>',
@@ -137,11 +137,12 @@ describe('Webinar & Event Invitation Manager Suite', () => {
     });
 
     expect(rendered.subject).toBe(
-      "You're Invited! Beyond the Degree – From Campus to Corporate | Elite Digital Solutions"
+      'Invitation: Beyond the Degree – From Campus to Corporate – Elite Digital Solutions'
     );
     expect(rendered.html).toContain('Sneha &lt;Admin&gt;');
     expect(rendered.html).toContain('JNTU Hyderabad');
-    expect(rendered.html).toContain('JOIN WEBINAR');
+    expect(rendered.html).toContain('Join Webinar');
+    expect(rendered.text).toContain('EVENT DETAILS');
     expect(rendered.html).toContain('https://meet.google.com/abc-defg-hij');
     expect(rendered.html).not.toContain('<script>');
     expect(rendered.html).not.toContain('onerror=');

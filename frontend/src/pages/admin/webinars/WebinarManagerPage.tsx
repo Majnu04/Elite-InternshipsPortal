@@ -39,7 +39,7 @@ const TABS: { key: WebinarTabKey; label: string; icon: React.ComponentType<{ cla
   { key: 'templates', label: 'Email Templates', icon: FileCode2 },
 ];
 
-const FALLBACK_SUBJECT = "You're Invited! {{eventTitle}} | {{organizerName}}";
+const FALLBACK_SUBJECT = 'Invitation: {{eventTitle}} – {{organizerName}}';
 const FALLBACK_BODY = `Dear {{studentName}},
 
 Greetings from {{organizerName}}!

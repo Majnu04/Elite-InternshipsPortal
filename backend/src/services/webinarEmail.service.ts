@@ -22,7 +22,7 @@ export interface WebinarTemplateVariables {
 }
 
 export const DEFAULT_WEBINAR_SUBJECT =
-  "You're Invited! {{eventTitle}} | {{organizerName}}";
+  'Invitation: {{eventTitle}} – {{organizerName}}';
 
 export const DEFAULT_WEBINAR_BODY_TEMPLATE = `Dear {{studentName}},
 
@@ -140,7 +140,7 @@ export function renderWebinarInvitationEmail(input: {
         .map((para) => `<p style="margin:0 0 14px 0;color:#374151;font-size:14px;line-height:1.65;">${para.replace(/\n/g, '<br />')}</p>`)
         .join('');
 
-  const ctaLabel = escapeHtml((input.ctaLabel || 'JOIN WEBINAR').trim() || 'JOIN WEBINAR');
+  const ctaLabel = escapeHtml((input.ctaLabel || 'Join Webinar').trim() || 'Join Webinar');
   const safeMeetLink = isValidHttpUrl(input.vars.meetingLink) ? input.vars.meetingLink.trim() : '';
   const safeBannerUrl = isValidHttpUrl(input.vars.bannerUrl) ? (input.vars.bannerUrl || '').trim() : '';
   const safeUnsubUrl = input.vars.unsubscribeUrl || `${getPortalBaseUrl()}/webinar-preferences`;
@@ -187,8 +187,8 @@ export function renderWebinarInvitationEmail(input: {
             }
             <tr>
               <td style="padding:28px;">
-                <span style="display:inline-block;background-color:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;margin-bottom:16px;text-transform:uppercase;letter-spacing:0.6px;">
-                  Official Webinar Invitation
+                <span style="display:inline-block;background-color:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;margin-bottom:16px;letter-spacing:0.3px;">
+                  Webinar Session Invitation
                 </span>
                 ${bodyHtml}
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:20px 0;border:1px solid #E5E7EB;border-radius:8px;border-collapse:collapse;background-color:#F9FAFB;">
@@ -333,6 +333,7 @@ export async function dispatchWebinarEmail(
       html: params.html,
       headers: {
         'List-Unsubscribe': `<${params.unsubscribeUrl}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
       },
     });
     return {

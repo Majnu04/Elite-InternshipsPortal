@@ -12,6 +12,7 @@ export interface IWebinarEmailLog extends Document {
   collegeName: string;
   subject: string;
   renderedHtml: string;
+  renderedText?: string;
   status: EmailLogStatus;
   deliveryStatus: DeliveryState;
   providerMessageId?: string;
@@ -48,6 +49,7 @@ const webinarEmailLogSchema = new Schema<IWebinarEmailLog>(
     collegeName: { type: String, trim: true, default: '' },
     subject: { type: String, required: true, trim: true },
     renderedHtml: { type: String, default: '' },
+    renderedText: { type: String, default: '' },
     status: {
       type: String,
       enum: ['Pending', 'Queued', 'Sending', 'Sent', 'Failed', 'Skipped'],
