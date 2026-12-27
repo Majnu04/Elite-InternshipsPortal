@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { LoginPage } from '../src/pages/auth/LoginPage';
 import { ApplyPage } from '../src/pages/auth/ApplyPage';
 import { VerifyCertificatePage } from '../src/pages/verification/VerifyCertificatePage';
+import { WebinarManagerPage } from '../src/pages/admin/webinars/WebinarManagerPage';
 import { PortalLayout } from '../src/layouts/PortalLayout';
 
 const mockUseAuth = vi.fn();
@@ -181,5 +182,72 @@ describe('Elite CareerHub - Frontend UI & Responsiveness Tests', () => {
 
     const input = screen.getByPlaceholderText(/Enter Certificate ID/i);
     expect(input).toBeInTheDocument();
+  });
+
+  it('WebinarManagerPage renders all 6 management sections for authorized admins', async () => {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    globalThis.fetch = vi.fn().mockImplementation((url: string) => {
+      if (String(url).includes('/admin/webinars/overview')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            success: true,
+            data: {
+              metrics: {
+                totalEvents: 1,
+                publishedEvents: 1,
+                draftEvents: 0,
+                totalRegistrations: 25,
+                totalCampaigns: 1,
+                totalEmailsSent: 20,
+                totalEmailsFailed: 0,
+                totalEmailsPending: 5,
+              },
+              recentEvents: [],
+              recentCampaigns: [],
+            },
+          }),
+        });
+      }
+      if (String(url).includes('/admin/webinars/templates')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            success: true,
+            data: {
+              builtInDefault: {
+                name: 'Elite Digital Solutions – Official Webinar Invitation',
+                subjectTemplate: "You're Invited! {{eventTitle}}",
+                bodyTemplate: 'Dear {{studentName}}',
+              },
+              customTemplates: [],
+            },
+          }),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ success: true, data: [] }),
+      });
+    }) as any;
+
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <WebinarManagerPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(await screen.findByText('Webinar & Event Manager')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Create Webinar/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('button', { name: 'Import Registrations' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Email Campaigns' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Invitation History' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Email Templates' })).toBeInTheDocument();
   });
 });

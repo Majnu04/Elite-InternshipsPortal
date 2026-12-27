@@ -30,12 +30,16 @@ import * as mentorCtrl from '../controllers/mentor.controller';
 import * as certCtrl from '../controllers/certificate.controller';
 import * as notifCtrl from '../controllers/notification.controller';
 import * as studentCtrl from '../controllers/student.controller';
+import * as webinarCtrl from '../controllers/webinar.controller';
+import webinarRoutes from './webinar.routes';
 
 const router = Router();
 
-// Public Auth & Certificate Verification
+// Public Auth, Certificate Verification & Webinar Opt-Out
 router.use('/auth', authRoutes);
 router.get('/certificates/verify/:id', certCtrl.verifyCertificatePublic);
+router.get('/webinars/unsubscribe/:token', webinarCtrl.getUnsubscribeInfo);
+router.post('/webinars/unsubscribe/:token', webinarCtrl.confirmUnsubscribe);
 
 // Authenticated routes below
 router.use(authenticate);
@@ -96,6 +100,9 @@ router.post(
   adminCtrl.createAdminUser
 );
 router.get('/admin/audit-logs', authorizeRoles(...ADMIN_ROLES), adminCtrl.listAuditLogs);
+
+// Webinar & Event Invitation Manager
+router.use('/admin/webinars', webinarRoutes);
 
 // Settings
 router.get('/settings', authorizeRoles(...STAFF_ROLES), adminCtrl.getSettings);

@@ -90,6 +90,17 @@ cd frontend && npm test
 ## Full Documentation
 See [docs/ARCHITECTURE_AND_DEPLOYMENT.md](docs/ARCHITECTURE_AND_DEPLOYMENT.md) for:
 - System Architecture & Security Controls
-- All 20 MongoDB Collections & Indexes
+- All 20+ MongoDB Collections & Indexes (including `webinarevents`, `webinarregistrations`, `webinarcampaigns`, `webinaremaillogs`, `webinartemplates`, `webinaroptouts`)
 - Complete REST API Reference
 - Vercel Pro, Heroku, and DigitalOcean Managed MongoDB Deployment Guide
+
+### Webinar & Event Invitation Manager Module
+- **Admin UI (`/admin/webinars`)**: Dashboard, Create/Edit Webinar (draft & publish), Excel/CSV upload (`.xlsx`, `.xls`, `.csv`) with interactive column mapping, row validation/repair & duplicate handling (`skip` / `update`), personalized HTML email preview, test email send, bulk campaign confirmation & controlled batch sending, Invitation History (metrics, logs, retries, formula-safe CSV report export), and Custom Templates.
+- **Public Preference / Unsubscribe (`/webinar-preferences/:token`)**: Recipients can opt out of optional event communications; future campaigns automatically mark opted-out recipients as `Skipped`.
+- **Key Backend Endpoints**:
+  - `GET /api/admin/webinars/overview`, `GET/POST /api/admin/webinars`, `GET/PUT/DELETE /api/admin/webinars/:id`
+  - `POST /api/admin/webinars/:id/parse-file`, `POST /api/admin/webinars/:id/validate-import`, `POST /api/admin/webinars/:id/import`
+  - `GET/PUT/DELETE /api/admin/webinars/:id/registrations(/:registrationId)`
+  - `POST /api/admin/webinars/:id/preview-email`, `POST /api/admin/webinars/:id/send-test-email`
+  - `GET/POST /api/admin/webinars/:id/campaigns`, `POST .../start`, `POST .../process-batch`, `POST .../retry-failed`, `GET .../export`
+  - `GET/POST /api/webinars/unsubscribe/:token`

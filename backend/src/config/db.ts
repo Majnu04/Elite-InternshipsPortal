@@ -3,7 +3,7 @@ import { env } from './env';
 
 let connectionPromise: Promise<typeof mongoose> | null = null;
 
-export async function connectDatabase(uri?: string): Promise<typeof mongoose> {
+export async function connectDatabase(uri?: string, dbNameOverride?: string): Promise<typeof mongoose> {
   if (mongoose.connection.readyState === 1) {
     return mongoose;
   }
@@ -13,13 +13,14 @@ export async function connectDatabase(uri?: string): Promise<typeof mongoose> {
   }
 
   const targetUri = uri || env.mongodbUri;
+  const resolvedDbName = dbNameOverride || (uri ? undefined : env.mongodbDbName);
   const isServerless = Boolean(process.env.VERCEL);
 
   mongoose.set('strictQuery', true);
 
   connectionPromise = mongoose
     .connect(targetUri, {
-      dbName: env.mongodbDbName,
+      ...(resolvedDbName ? { dbName: resolvedDbName } : {}),
       maxPoolSize: isServerless ? 10 : 20,
       minPoolSize: isServerless ? 0 : 2,
       serverSelectionTimeoutMS: 8000,

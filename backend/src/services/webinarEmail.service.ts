@@ -1,0 +1,350 @@
+import nodemailer, { Transporter } from 'nodemailer';
+import { env } from '../config/env';
+import { getPortalBaseUrl, isEmailConfigured } from './email.service';
+
+export interface WebinarTemplateVariables {
+  studentName: string;
+  collegeName: string;
+  eventTitle: string;
+  eventSubtitle: string;
+  eventDescription: string;
+  speakerName: string;
+  speakerDesignation: string;
+  eventDate: string;
+  eventTime: string;
+  meetingPlatform: string;
+  meetingLink: string;
+  organizerName: string;
+  contactEmail: string;
+  additionalInstructions: string;
+  unsubscribeUrl: string;
+  bannerUrl?: string;
+}
+
+export const DEFAULT_WEBINAR_SUBJECT =
+  "You're Invited! {{eventTitle}} | {{organizerName}}";
+
+export const DEFAULT_WEBINAR_BODY_TEMPLATE = `Dear {{studentName}},
+
+Greetings from {{organizerName}}!
+
+We are delighted to invite you to our upcoming session:
+
+{{eventTitle}}
+{{eventSubtitle}}
+
+{{eventDescription}}
+
+Please make sure to join 5 minutes before the scheduled start time using the meeting access link below. {{additionalInstructions}}
+
+We look forward to your active participation!
+
+Warm Regards,
+Team {{organizerName}}
+Contact: {{contactEmail}}`;
+
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function sanitizeTemplateInput(raw: string): string {
+  return raw
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, '')
+    .replace(/<(object|embed|style|link|meta)[^>]*>([\s\S]*?<\/\1>)?/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(javascript|vbscript|data:text\/html)\s*:/gi, 'blocked:')
+    .trim();
+}
+
+export function isValidHttpUrl(url?: string): boolean {
+  if (!url || !url.trim()) return true;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function formatEventDate(date: Date, timezone = 'Asia/Kolkata'): string {
+  const dt = new Date(date);
+  if (Number.isNaN(dt.getTime())) return '';
+  try {
+    return dt.toLocaleDateString('en-IN', {
+      weekday: 'long',
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+      timeZone: timezone || 'Asia/Kolkata',
+    });
+  } catch {
+    return dt.toDateString();
+  }
+}
+
+export function interpolateWebinarPlaceholders(
+  template: string,
+  vars: WebinarTemplateVariables,
+  escapeValues: boolean
+): string {
+  const map: Record<string, string> = {
+    studentName: vars.studentName || 'Student',
+    collegeName: vars.collegeName || '',
+    eventTitle: vars.eventTitle || '',
+    eventSubtitle: vars.eventSubtitle || '',
+    eventDescription: vars.eventDescription || '',
+    speakerName: vars.speakerName || '',
+    speakerDesignation: vars.speakerDesignation || '',
+    eventDate: vars.eventDate || '',
+    eventTime: vars.eventTime || '',
+    meetingPlatform: vars.meetingPlatform || 'Google Meet',
+    meetingLink: vars.meetingLink || '',
+    organizerName: vars.organizerName || 'Elite Digital Solutions',
+    contactEmail: vars.contactEmail || 'elitetechsolutions04@gmail.com',
+    additionalInstructions: vars.additionalInstructions || '',
+    unsubscribeUrl: vars.unsubscribeUrl || `${getPortalBaseUrl()}/webinar-preferences`,
+  };
+
+  return template.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_match, key: string) => {
+    const val = map[key] ?? '';
+    return escapeValues ? escapeHtml(val) : val;
+  });
+}
+
+export function renderWebinarInvitationEmail(input: {
+  subjectTemplate: string;
+  bodyTemplate: string;
+  ctaLabel?: string;
+  vars: WebinarTemplateVariables;
+}): { subject: string; html: string; text: string } {
+  const cleanSubjectTpl = sanitizeTemplateInput(input.subjectTemplate || DEFAULT_WEBINAR_SUBJECT);
+  const cleanBodyTpl = sanitizeTemplateInput(input.bodyTemplate || DEFAULT_WEBINAR_BODY_TEMPLATE);
+
+  const subject = interpolateWebinarPlaceholders(cleanSubjectTpl, input.vars, false)
+    .replace(/[\r\n]+/g, ' ')
+    .slice(0, 300);
+
+  const interpolatedBody = interpolateWebinarPlaceholders(cleanBodyTpl, input.vars, true);
+  // Convert plain newlines outside simple HTML tags to <br /> cleanly
+  const hasBlockTags = /<(p|div|table|ul|ol|h[1-4]|br)\b/i.test(interpolatedBody);
+  const bodyHtml = hasBlockTags
+    ? interpolatedBody
+    : interpolatedBody
+        .split(/\n{2,}/)
+        .map((para) => `<p style="margin:0 0 14px 0;color:#374151;font-size:14px;line-height:1.65;">${para.replace(/\n/g, '<br />')}</p>`)
+        .join('');
+
+  const ctaLabel = escapeHtml((input.ctaLabel || 'JOIN WEBINAR').trim() || 'JOIN WEBINAR');
+  const safeMeetLink = isValidHttpUrl(input.vars.meetingLink) ? input.vars.meetingLink.trim() : '';
+  const safeBannerUrl = isValidHttpUrl(input.vars.bannerUrl) ? (input.vars.bannerUrl || '').trim() : '';
+  const safeUnsubUrl = input.vars.unsubscribeUrl || `${getPortalBaseUrl()}/webinar-preferences`;
+
+  const speakerDisplay = input.vars.speakerDesignation
+    ? `${input.vars.speakerName} (${input.vars.speakerDesignation})`
+    : input.vars.speakerName;
+
+  const html = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escapeHtml(subject)}</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#F3F4F6;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:24px 12px;background-color:#F3F4F6;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;background-color:#FFFFFF;border-radius:12px;overflow:hidden;border:1px solid #E5E7EB;">
+            <tr>
+              <td style="background-color:#020617;padding:24px 28px;border-bottom:3px solid #D4A017;">
+                <p style="margin:0;color:#8BB5FF;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;">
+                  ${escapeHtml(input.vars.organizerName || 'Elite Digital Solutions')} &bull; Elite CareerHub
+                </p>
+                <h1 style="margin:6px 0 0 0;color:#FFFFFF;font-size:21px;font-weight:700;line-height:1.3;">
+                  ${escapeHtml(input.vars.eventTitle)}
+                </h1>
+                ${
+                  input.vars.eventSubtitle
+                    ? `<p style="margin:6px 0 0 0;color:#D4A017;font-size:13px;font-weight:600;">${escapeHtml(input.vars.eventSubtitle)}</p>`
+                    : ''
+                }
+              </td>
+            </tr>
+            ${
+              safeBannerUrl
+                ? `<tr>
+                    <td style="padding:0;background-color:#0F172A;">
+                      <img src="${escapeHtml(safeBannerUrl)}" alt="${escapeHtml(input.vars.eventTitle)}" style="display:block;width:100%;max-height:240px;object-fit:cover;" />
+                    </td>
+                  </tr>`
+                : ''
+            }
+            <tr>
+              <td style="padding:28px;">
+                <span style="display:inline-block;background-color:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;margin-bottom:16px;text-transform:uppercase;letter-spacing:0.6px;">
+                  Official Webinar Invitation
+                </span>
+                ${bodyHtml}
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:20px 0;border:1px solid #E5E7EB;border-radius:8px;border-collapse:collapse;background-color:#F9FAFB;">
+                  <tr>
+                    <td colspan="2" style="padding:10px 14px;background-color:#0F172A;color:#FFFFFF;font-size:12px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;">
+                      Event Details
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#4B5563;font-size:13px;font-weight:600;width:36%;">Date</td>
+                    <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#111827;font-size:13px;">${escapeHtml(input.vars.eventDate)}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#4B5563;font-size:13px;font-weight:600;">Time</td>
+                    <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#111827;font-size:13px;">${escapeHtml(input.vars.eventTime)}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#4B5563;font-size:13px;font-weight:600;">Platform</td>
+                    <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#111827;font-size:13px;">${escapeHtml(input.vars.meetingPlatform)}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#4B5563;font-size:13px;font-weight:600;">Speaker</td>
+                    <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#111827;font-size:13px;">${escapeHtml(speakerDisplay)}</td>
+                  </tr>
+                  ${
+                    input.vars.collegeName
+                      ? `<tr>
+                          <td style="padding:9px 14px;color:#4B5563;font-size:13px;font-weight:600;">College / Institution</td>
+                          <td style="padding:9px 14px;color:#111827;font-size:13px;">${escapeHtml(input.vars.collegeName)}</td>
+                        </tr>`
+                      : ''
+                  }
+                </table>
+                ${
+                  safeMeetLink
+                    ? `<div style="margin:22px 0;padding:18px;border-radius:10px;background-color:#EFF6FF;border:1px solid #BFDBFE;text-align:center;">
+                        <p style="margin:0 0 12px 0;color:#1E3A8A;font-size:12px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;">
+                          Your Meeting Access
+                        </p>
+                        <a href="${escapeHtml(safeMeetLink)}" style="display:inline-block;background-color:#2563EB;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:13px 28px;border-radius:8px;">
+                          ${ctaLabel}
+                        </a>
+                        <p style="margin:12px 0 0 0;color:#475569;font-size:12px;word-break:break-all;">
+                          Meeting Link: <a href="${escapeHtml(safeMeetLink)}" style="color:#1D4ED8;">${escapeHtml(safeMeetLink)}</a>
+                        </p>
+                      </div>`
+                    : ''
+                }
+              </td>
+            </tr>
+            <tr>
+              <td style="background-color:#0F172A;padding:18px 28px;color:#9CA3AF;font-size:11px;line-height:1.6;">
+                <strong style="color:#E5E7EB;">${escapeHtml(input.vars.organizerName || 'Elite Digital Solutions')}</strong> &bull; Elite CareerHub<br />
+                Contact: <a href="mailto:${escapeHtml(input.vars.contactEmail)}" style="color:#8BB5FF;text-decoration:none;">${escapeHtml(input.vars.contactEmail)}</a><br />
+                <a href="${escapeHtml(safeUnsubUrl)}" style="color:#94A3B8;text-decoration:underline;">Unsubscribe or manage webinar invitation preferences</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  const plainBody = interpolateWebinarPlaceholders(cleanBodyTpl, input.vars, false)
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n\n')
+    .replace(/<[^>]+>/g, '');
+
+  const text = [
+    plainBody,
+    '',
+    'EVENT DETAILS',
+    `Date: ${input.vars.eventDate}`,
+    `Time: ${input.vars.eventTime}`,
+    `Platform: ${input.vars.meetingPlatform}`,
+    `Speaker: ${speakerDisplay}`,
+    ...(safeMeetLink ? [`Meeting Link: ${safeMeetLink}`] : []),
+    '',
+    `Contact: ${input.vars.contactEmail}`,
+    `Unsubscribe: ${safeUnsubUrl}`,
+  ].join('\n');
+
+  return { subject, html, text };
+}
+
+export function createPooledSmtpTransport(): Transporter | null {
+  if (!isEmailConfigured()) return null;
+  return nodemailer.createTransport({
+    host: env.smtpHost.trim(),
+    port: env.smtpPort || 465,
+    secure: (env.smtpPort || 465) === 465,
+    pool: true,
+    maxConnections: 3,
+    maxMessages: 50,
+    rateDelta: 1000,
+    rateLimit: 5,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+    auth: {
+      user: env.smtpUser.trim(),
+      pass: env.smtpPass.trim(),
+    },
+  });
+}
+
+export async function dispatchWebinarEmail(
+  transporter: Transporter | null,
+  params: {
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+    unsubscribeUrl: string;
+    replyTo?: string;
+  }
+): Promise<{
+  sent: boolean;
+  smtpConfigured: boolean;
+  messageId?: string;
+  error?: string;
+}> {
+  if (!transporter || !isEmailConfigured()) {
+    return {
+      sent: false,
+      smtpConfigured: false,
+      error: 'SMTP credentials are not configured',
+    };
+  }
+
+  const fromName = env.smtpFromName?.trim() || 'Elite Digital Solutions';
+  const fromHeader = env.smtpFrom.trim() || `${fromName} <${env.smtpUser.trim()}>`;
+
+  try {
+    const info = await transporter.sendMail({
+      from: fromHeader,
+      replyTo: params.replyTo || env.smtpUser.trim(),
+      to: params.to,
+      subject: params.subject,
+      text: params.text,
+      html: params.html,
+      headers: {
+        'List-Unsubscribe': `<${params.unsubscribeUrl}>`,
+      },
+    });
+    return {
+      sent: true,
+      smtpConfigured: true,
+      messageId: info.messageId,
+    };
+  } catch (err) {
+    return {
+      sent: false,
+      smtpConfigured: true,
+      error: err instanceof Error ? err.message : 'SMTP delivery failed',
+    };
+  }
+}

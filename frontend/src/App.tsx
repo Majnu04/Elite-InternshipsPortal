@@ -101,6 +101,14 @@ const AdminCertificatesPage = lazyNamed(
   () => import('./pages/admin/AdminCertificatesPage'),
   'AdminCertificatesPage'
 );
+const WebinarManagerPage = lazyNamed(
+  () => import('./pages/admin/webinars/WebinarManagerPage'),
+  'WebinarManagerPage'
+);
+const WebinarPreferencesPage = lazyNamed(
+  () => import('./pages/verification/WebinarPreferencesPage'),
+  'WebinarPreferencesPage'
+);
 const AdminAuditLogsPage = lazyNamed(
   () => import('./pages/admin/AdminSettingsAuditPage'),
   'AdminAuditLogsPage'
@@ -226,6 +234,8 @@ export const App: React.FC = () => {
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/verify-certificate" element={<VerifyCertificatePage />} />
               <Route path="/verify-certificate/:certificateId" element={<VerifyCertificatePage />} />
+              <Route path="/webinar-preferences" element={<WebinarPreferencesPage />} />
+              <Route path="/webinar-preferences/:token" element={<WebinarPreferencesPage />} />
 
               {/* Admin Portal */}
               <Route
@@ -258,6 +268,7 @@ export const App: React.FC = () => {
                           <Route path="evaluations" element={<AdminEvaluationsPage />} />
                           <Route path="mentors" element={<AdminMentorsPage />} />
                           <Route path="career" element={<CareerGuidancePage />} />
+                          <Route path="webinars" element={<WebinarManagerPage />} />
                           <Route path="documents" element={<AdminDocumentsPage />} />
                           <Route path="offer-letters" element={<AdminOfferLettersPage />} />
                           <Route path="certificates" element={<AdminCertificatesPage />} />

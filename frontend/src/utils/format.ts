@@ -58,12 +58,17 @@ export function getStatusVariant(
     case 'Issued':
     case 'Accepted':
     case 'Present':
+    case 'Published':
+    case 'Sent':
+    case 'Delivered':
       return 'success';
     case 'Offered':
     case 'Submitted':
     case 'Under Review':
     case 'Upcoming':
     case 'Selected':
+    case 'Queued':
+    case 'Sending':
       return 'info';
     case 'On Hold':
     case 'Pending':
@@ -71,12 +76,19 @@ export function getStatusVariant(
     case 'Revised':
     case 'Late':
     case 'In Progress':
+    case 'Draft':
+    case 'Completed with Failures':
+    case 'Skipped':
       return 'warning';
     case 'Rejected':
     case 'Revoked':
     case 'Overdue':
     case 'Withdrawn':
     case 'Absent':
+    case 'Failed':
+    case 'Cancelled':
+    case 'Unsubscribed':
+    case 'Bounced':
       return 'danger';
     default:
       return 'neutral';

@@ -1,0 +1,180 @@
+export type WebinarPlatform = 'Google Meet' | 'Zoom' | 'Microsoft Teams' | 'Other';
+export type WebinarStatus = 'Draft' | 'Published' | 'Completed' | 'Cancelled';
+
+export interface WebinarEventItem {
+  _id: string;
+  title: string;
+  subtitle?: string;
+  description: string;
+  category: string;
+  organizer: string;
+  speakerName: string;
+  speakerDesignation?: string;
+  language?: string;
+  audience?: string;
+  eventDate: string;
+  startTime: string;
+  endTime: string;
+  timezone: string;
+  meetingPlatform: WebinarPlatform;
+  meetingLink: string;
+  additionalInstructions?: string;
+  contactEmail: string;
+  contactInfo?: string;
+  banner?: string;
+  status: WebinarStatus;
+  registrationCount?: number;
+  campaignCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WebinarRegistrationItem {
+  _id: string;
+  eventId: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  collegeName: string;
+  department: string;
+  yearOfStudy: string;
+  location: string;
+  importedFrom: string;
+  importBatchId: string;
+  invitationStatus:
+    | 'Pending'
+    | 'Queued'
+    | 'Sending'
+    | 'Sent'
+    | 'Failed'
+    | 'Skipped'
+    | 'Unsubscribed';
+  createdAt: string;
+}
+
+export interface WebinarCampaignItem {
+  _id: string;
+  eventId:
+    | string
+    | {
+        _id: string;
+        title: string;
+        eventDate: string;
+        startTime?: string;
+        endTime?: string;
+        meetingPlatform?: string;
+      };
+  campaignName: string;
+  emailSubject: string;
+  emailTemplate: string;
+  customCtaLabel?: string;
+  targetMode: 'all' | 'selected';
+  totalRecipients: number;
+  queuedCount: number;
+  sentCount: number;
+  failedCount: number;
+  skippedCount: number;
+  campaignStatus:
+    | 'Draft'
+    | 'Queued'
+    | 'Sending'
+    | 'Completed'
+    | 'Completed with Failures'
+    | 'Cancelled';
+  startedAt?: string;
+  completedAt?: string;
+  createdAt: string;
+}
+
+export interface WebinarEmailLogItem {
+  _id: string;
+  eventId: string;
+  campaignId: string;
+  registrationId: string;
+  recipientName: string;
+  recipientEmail: string;
+  collegeName: string;
+  subject: string;
+  renderedHtml: string;
+  status: 'Pending' | 'Queued' | 'Sending' | 'Sent' | 'Failed' | 'Skipped';
+  deliveryStatus: 'Pending' | 'Accepted' | 'Delivered' | 'Bounced';
+  providerMessageId?: string;
+  attemptCount: number;
+  lastError?: string;
+  sentAt?: string;
+  deliveredAt?: string;
+  createdAt: string;
+}
+
+export interface WebinarTemplateItem {
+  _id: string;
+  name: string;
+  description?: string;
+  subjectTemplate: string;
+  bodyTemplate: string;
+  createdAt: string;
+}
+
+export type ColumnMappingField =
+  | 'fullName'
+  | 'email'
+  | 'phone'
+  | 'collegeName'
+  | 'department'
+  | 'yearOfStudy'
+  | 'location';
+
+export interface ParsedSpreadsheetResponse {
+  fileName: string;
+  sheetName: string;
+  headers: string[];
+  rows: Record<string, string>[];
+  totalRawRows: number;
+  suggestedMapping: Partial<Record<ColumnMappingField, string>>;
+}
+
+export interface ValidationRowCandidate {
+  rowNumber: number;
+  fullName: string;
+  email: string;
+  phone: string;
+  collegeName: string;
+  department: string;
+  yearOfStudy: string;
+  location: string;
+  rawRow?: Record<string, unknown>;
+}
+
+export interface InvalidRowCandidate extends ValidationRowCandidate {
+  reasons: string[];
+}
+
+export interface DuplicateRowCandidate extends ValidationRowCandidate {
+  duplicateType: 'in-file' | 'existing-db';
+}
+
+export interface ValidationSummaryReport {
+  totalExcelRows: number;
+  emptyRowsCount: number;
+  validCount: number;
+  invalidCount: number;
+  duplicateCount: number;
+  validRecords: ValidationRowCandidate[];
+  invalidRecords: InvalidRowCandidate[];
+  duplicateRecords: DuplicateRowCandidate[];
+}
+
+export interface WebinarOverviewData {
+  metrics: {
+    totalEvents: number;
+    publishedEvents: number;
+    draftEvents: number;
+    totalRegistrations: number;
+    totalCampaigns: number;
+    totalEmailsSent: number;
+    totalEmailsFailed: number;
+    totalEmailsPending: number;
+  };
+  recentEvents: WebinarEventItem[];
+  recentCampaigns: WebinarCampaignItem[];
+}
