@@ -136,8 +136,16 @@ export const WebinarDashboardTab: React.FC<Props> = ({
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[10px] uppercase tracking-wider text-[#9CA3AF]">Speaker</span>
-                      <span className="font-medium text-white">{ev.speakerName}</span>
+                      <span className="block text-[10px] uppercase tracking-wider text-[#9CA3AF]">
+                        {ev.coSpeakerName ? 'Speakers' : 'Speaker'}
+                      </span>
+                      <span className="font-medium text-white">
+                        {ev.speakerName}
+                        {ev.speakerDesignation ? ` (${ev.speakerDesignation})` : ''}
+                        {ev.coSpeakerName
+                          ? ` • ${ev.coSpeakerName}${ev.coSpeakerDesignation ? ` (${ev.coSpeakerDesignation})` : ''}`
+                          : ''}
+                      </span>
                     </div>
                     <div>
                       <span className="block text-[10px] uppercase tracking-wider text-[#9CA3AF]">Platform</span>

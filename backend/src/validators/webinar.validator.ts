@@ -25,6 +25,8 @@ export const webinarEventSchema = z.object({
   organizer: z.string().trim().min(2).max(160).optional().default('Elite Digital Solutions'),
   speakerName: z.string().trim().min(2).max(160),
   speakerDesignation: z.string().trim().max(200).optional().default(''),
+  coSpeakerName: z.string().trim().max(160).optional().default(''),
+  coSpeakerDesignation: z.string().trim().max(200).optional().default(''),
   language: z.string().trim().max(120).optional().default(''),
   audience: z.string().trim().max(160).optional().default(''),
   eventDate: z.string().min(4),

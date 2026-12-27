@@ -30,6 +30,8 @@ const EMPTY_FORM = {
   organizer: 'Elite Digital Solutions',
   speakerName: '',
   speakerDesignation: '',
+  coSpeakerName: '',
+  coSpeakerDesignation: '',
   language: 'English',
   audience: 'Engineering Students',
   eventDate: toDateInputValue(new Date()),
@@ -65,6 +67,8 @@ export const WebinarCreateEditTab: React.FC<Props> = ({
         organizer: editingEvent.organizer || 'Elite Digital Solutions',
         speakerName: editingEvent.speakerName || '',
         speakerDesignation: editingEvent.speakerDesignation || '',
+        coSpeakerName: editingEvent.coSpeakerName || '',
+        coSpeakerDesignation: editingEvent.coSpeakerDesignation || '',
         language: editingEvent.language || '',
         audience: editingEvent.audience || '',
         eventDate: toDateInputValue(editingEvent.eventDate),
@@ -239,7 +243,7 @@ export const WebinarCreateEditTab: React.FC<Props> = ({
         </div>
 
         <div>
-          <label className="eds-label">Speaker Name</label>
+          <label className="eds-label">Speaker 1 Name *</label>
           <input
             required
             className="eds-input"
@@ -250,12 +254,32 @@ export const WebinarCreateEditTab: React.FC<Props> = ({
         </div>
 
         <div>
-          <label className="eds-label">Speaker Designation</label>
+          <label className="eds-label">Speaker 1 Role / Designation</label>
           <input
             className="eds-input"
             placeholder="e.g., Technology Professional – nDMatrix"
             value={form.speakerDesignation}
             onChange={(e) => setForm({ ...form, speakerDesignation: e.target.value })}
+          />
+        </div>
+
+        <div>
+          <label className="eds-label">Speaker 2 Name (Optional)</label>
+          <input
+            className="eds-input"
+            placeholder="e.g., Co-Speaker Name"
+            value={form.coSpeakerName}
+            onChange={(e) => setForm({ ...form, coSpeakerName: e.target.value })}
+          />
+        </div>
+
+        <div>
+          <label className="eds-label">Speaker 2 Role / Designation (Optional)</label>
+          <input
+            className="eds-input"
+            placeholder="e.g., Senior Cloud Architect"
+            value={form.coSpeakerDesignation}
+            onChange={(e) => setForm({ ...form, coSpeakerDesignation: e.target.value })}
           />
         </div>
 

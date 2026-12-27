@@ -43,6 +43,8 @@ function buildWebinarVars(
     eventDescription: event.description,
     speakerName: event.speakerName,
     speakerDesignation: event.speakerDesignation || '',
+    coSpeakerName: event.coSpeakerName || '',
+    coSpeakerDesignation: event.coSpeakerDesignation || '',
     eventDate: formatEventDate(event.eventDate, event.timezone),
     eventTime: `${event.startTime} – ${event.endTime} (${event.timezone || 'Asia/Kolkata'})`,
     meetingPlatform: event.meetingPlatform || 'Google Meet',

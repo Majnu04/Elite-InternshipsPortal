@@ -10,6 +10,8 @@ export interface WebinarTemplateVariables {
   eventDescription: string;
   speakerName: string;
   speakerDesignation: string;
+  coSpeakerName?: string;
+  coSpeakerDesignation?: string;
   eventDate: string;
   eventTime: string;
   meetingPlatform: string;
@@ -101,6 +103,8 @@ export function interpolateWebinarPlaceholders(
     eventDescription: vars.eventDescription || '',
     speakerName: vars.speakerName || '',
     speakerDesignation: vars.speakerDesignation || '',
+    speaker2Name: vars.coSpeakerName || '',
+    speaker2Designation: vars.coSpeakerDesignation || '',
     eventDate: vars.eventDate || '',
     eventTime: vars.eventTime || '',
     meetingPlatform: vars.meetingPlatform || 'Google Meet',
@@ -145,9 +149,17 @@ export function renderWebinarInvitationEmail(input: {
   const safeBannerUrl = isValidHttpUrl(input.vars.bannerUrl) ? (input.vars.bannerUrl || '').trim() : '';
   const safeUnsubUrl = input.vars.unsubscribeUrl || `${getPortalBaseUrl()}/webinar-preferences`;
 
-  const speakerDisplay = input.vars.speakerDesignation
+  const speaker1Display = input.vars.speakerDesignation
     ? `${input.vars.speakerName} (${input.vars.speakerDesignation})`
     : input.vars.speakerName;
+  const speaker2Name = (input.vars.coSpeakerName || '').trim();
+  const speaker2Desig = (input.vars.coSpeakerDesignation || '').trim();
+  const speaker2Display = speaker2Name
+    ? speaker2Desig
+      ? `${speaker2Name} (${speaker2Desig})`
+      : speaker2Name
+    : '';
+  const hasTwoSpeakers = Boolean(speaker2Display);
 
   const html = `<!doctype html>
 <html lang="en">
@@ -210,8 +222,8 @@ export function renderWebinarInvitationEmail(input: {
                     <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#111827;font-size:13px;">${escapeHtml(input.vars.meetingPlatform)}</td>
                   </tr>
                   <tr>
-                    <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#4B5563;font-size:13px;font-weight:600;">Speaker</td>
-                    <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#111827;font-size:13px;">${escapeHtml(speakerDisplay)}</td>
+                    <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#4B5563;font-size:13px;font-weight:600;">${hasTwoSpeakers ? 'Speakers' : 'Speaker'}</td>
+                    <td style="padding:9px 14px;border-bottom:1px solid #E5E7EB;color:#111827;font-size:13px;">${escapeHtml(speaker1Display)}${hasTwoSpeakers ? `<br />${escapeHtml(speaker2Display)}` : ''}</td>
                   </tr>
                   ${
                     input.vars.collegeName
@@ -265,7 +277,7 @@ export function renderWebinarInvitationEmail(input: {
     `Date: ${input.vars.eventDate}`,
     `Time: ${input.vars.eventTime}`,
     `Platform: ${input.vars.meetingPlatform}`,
-    `Speaker: ${speakerDisplay}`,
+    hasTwoSpeakers ? `Speakers: ${speaker1Display} & ${speaker2Display}` : `Speaker: ${speaker1Display}`,
     ...(safeMeetLink ? [`Meeting Link: ${safeMeetLink}`] : []),
     '',
     `Contact: ${input.vars.contactEmail}`,

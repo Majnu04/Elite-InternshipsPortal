@@ -11,6 +11,8 @@ export interface IWebinarEvent extends Document {
   organizer: string;
   speakerName: string;
   speakerDesignation?: string;
+  coSpeakerName?: string;
+  coSpeakerDesignation?: string;
   language?: string;
   audience?: string;
   eventDate: Date;
@@ -38,6 +40,8 @@ const webinarEventSchema = new Schema<IWebinarEvent>(
     organizer: { type: String, required: true, trim: true, default: 'Elite Digital Solutions' },
     speakerName: { type: String, required: true, trim: true, maxlength: 160 },
     speakerDesignation: { type: String, trim: true, maxlength: 200, default: '' },
+    coSpeakerName: { type: String, trim: true, maxlength: 160, default: '' },
+    coSpeakerDesignation: { type: String, trim: true, maxlength: 200, default: '' },
     language: { type: String, trim: true, maxlength: 120, default: '' },
     audience: { type: String, trim: true, maxlength: 160, default: '' },
     eventDate: { type: Date, required: true, index: true },

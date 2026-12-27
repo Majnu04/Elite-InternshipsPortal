@@ -143,6 +143,8 @@ describe('Webinar & Event Invitation Manager Suite', () => {
         eventDescription: 'Career readiness webinar for engineering students.',
         speakerName: 'Gouri Shanker',
         speakerDesignation: 'Technology Professional – nDMatrix',
+        coSpeakerName: 'Ananya Rao',
+        coSpeakerDesignation: 'Principal Solutions Architect',
         eventDate: 'Sunday, 27 December 2026',
         eventTime: '06:00 PM – 07:30 PM (Asia/Kolkata)',
         meetingPlatform: 'Google Meet',
@@ -160,7 +162,11 @@ describe('Webinar & Event Invitation Manager Suite', () => {
     expect(rendered.html).toContain('Sneha &lt;Admin&gt;');
     expect(rendered.html).toContain('JNTU Hyderabad');
     expect(rendered.html).toContain('Join Webinar');
+    expect(rendered.html).toContain('Speakers');
+    expect(rendered.html).toContain('Gouri Shanker (Technology Professional – nDMatrix)');
+    expect(rendered.html).toContain('Ananya Rao (Principal Solutions Architect)');
     expect(rendered.text).toContain('EVENT DETAILS');
+    expect(rendered.text).toContain('Speakers:');
     expect(rendered.html).toContain('https://meet.google.com/abc-defg-hij');
     expect(rendered.html).not.toContain('<script>');
     expect(rendered.html).not.toContain('onerror=');
@@ -183,6 +189,8 @@ describe('Webinar & Event Invitation Manager Suite', () => {
         organizer: 'Elite Digital Solutions',
         speakerName: 'Gouri Shanker',
         speakerDesignation: 'Technology Professional – nDMatrix',
+        coSpeakerName: 'Ananya Rao',
+        coSpeakerDesignation: 'Principal Solutions Architect',
         eventDate: '2026-12-30',
         startTime: '06:00 PM',
         endTime: '07:30 PM',

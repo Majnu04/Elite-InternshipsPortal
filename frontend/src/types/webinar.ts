@@ -10,6 +10,8 @@ export interface WebinarEventItem {
   organizer: string;
   speakerName: string;
   speakerDesignation?: string;
+  coSpeakerName?: string;
+  coSpeakerDesignation?: string;
   language?: string;
   audience?: string;
   eventDate: string;
